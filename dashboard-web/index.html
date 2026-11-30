@@ -241,6 +241,7 @@ td.pri { font-weight: 700; min-width: 180px; overflow-wrap: anywhere; }
 
 /* meetings */
 .rec { display: grid; gap: 8px; }
+.rec .dict-cut { font-size: 13px; font-weight: 600; color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--bad) 40%, var(--line)); border-radius: 8px; padding: 8px 12px; line-height: 1.5; }
 .rec .live { font-size: 13px; color: var(--muted); min-height: 20px; font-style: italic; }
 .rec .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--bad); margin-right: 6px; animation: pulse 1.2s infinite; }
 @keyframes pulse { 50% { opacity: .25; } }
@@ -1848,7 +1849,7 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
           (canW ? '<span style="display:flex;gap:4px"><button class="btn sm" data-act="act-todo" data-id="' + m.id + '" data-i="' + i + '"' + (a.sent ? " disabled" : "") + ">" + (a.sent ? "보냄" : "TODO로") + '</button><button class="btn sm dng" data-act="act-del" data-id="' + m.id + '" data-i="' + i + '" aria-label="삭제">✕</button></span>' : "") + "</div>";
       }).join("") : '<div class="muted sm">아직 없습니다.</div>') + (canW ? '<button class="btn sm" data-act="act-add" data-id="' + m.id + '" style="margin-top:4px">+ 액션아이템</button>' : "") + "</div>" + f("discussion", "논의 내용", 10, "논의한 내용과 이유") + f("next", "다음 회의", 2, "일정·준비할 것") + "</div>";
     var recBtn = dict ? '<button class="btn ' + (ui.dictOn ? "dng" : "pri") + '" data-act="dict" id="dictBtn"' + dis + ">" + (ui.dictOn ? "받아쓰기 중지" : "받아쓰기 시작") + "</button>" : '<span class="muted sm">이 브라우저에서는 받아쓰기를 쓸 수 없습니다. 아래 칸에 전사문을 붙여넣으면 됩니다.</span>';
-    var right = '<div class="card rec"><h2 style="font-size:14px">녹음 · 전사 · AI 정리</h2><div class="acts">' + recBtn + (sample ? '<button class="btn" data-act="ai-redo" id="aiRedo"' + (canW && !ui.aiBusy ? "" : " disabled") + ">" + (ui.redoArm === m.id ? "한 번 더 누르면 덮어씁니다" : "새 모양으로 다시 정리") + "</button>" : "") + '<button class="btn" data-act="mt-copy">정리 복사</button>' + (sample ? '<button class="btn" data-act="ai" id="aiBtn"' + (canW && !ui.aiBusy ? "" : " disabled") + ">" + (ui.aiBusy ? "정리 중…" : "AI로 양식 정리") + "</button>" : "") + '</div>' + (canW ? '<div class="spk"><span class="sm" style="font-weight:700">말하는 사람</span>' + spkBtns() + '<button class="btn sm" data-act="spk-add" aria-label="사람 추가">+</button></div><div class="sm muted">말하는 사람이 바뀔 때 누르면 전사문에 이름표가 들어갑니다. 안 눌러도 AI 정리가 화자를 추정합니다.</div>' : "") + '<div class="live" id="livePart">' + (ui.dictOn ? '<span class="dot"></span>듣는 중 ' + esc(ui.dictPartial) : "") + '</div><div class="sm muted" id="aiMsg">' + esc(ui.aiMsg) + "</div>" +
+    var right = '<div class="card rec"><h2 style="font-size:14px">녹음 · 전사 · AI 정리</h2><div class="acts">' + recBtn + (sample ? '<button class="btn" data-act="ai-redo" id="aiRedo"' + (canW && !ui.aiBusy ? "" : " disabled") + ">" + (ui.redoArm === m.id ? "한 번 더 누르면 덮어씁니다" : "새 모양으로 다시 정리") + "</button>" : "") + '<button class="btn" data-act="mt-copy">정리 복사</button>' + (sample ? '<button class="btn" data-act="ai" id="aiBtn"' + (canW && !ui.aiBusy ? "" : " disabled") + ">" + (ui.aiBusy ? "정리 중…" : "AI로 양식 정리") + "</button>" : "") + '</div>' + (canW ? '<div class="spk"><span class="sm" style="font-weight:700">말하는 사람</span>' + spkBtns() + '<button class="btn sm" data-act="spk-add" aria-label="사람 추가">+</button></div><div class="sm muted">말하는 사람이 바뀔 때 누르면 전사문에 이름표가 들어갑니다. 안 눌러도 AI 정리가 화자를 추정합니다.</div>' : "") + '<div class="dict-cut" id="dictCut"' + (ui.dictCut && !ui.dictOn ? "" : " hidden") + ">" + esc(ui.dictCut || "") + "</div>" + '<div class="live" id="livePart">' + (ui.dictOn ? '<span class="dot"></span>듣는 중 ' + esc(ui.dictPartial) : "") + '</div><div class="sm muted" id="aiMsg">' + esc(ui.aiMsg) + "</div>" +
       f("transcript", "전사문 (받아쓰기 또는 붙여넣기)", 12, "회의 내용이 여기에 쌓입니다") + f("dialog", "화자 구분 전사문 (AI 추정)", 8, "AI로 양식 정리를 누르면 사람1, 사람2로 나눈 결과가 들어옵니다. 추정이라 틀릴 수 있습니다") + f("summary", "요약", 5, "AI 정리 결과 또는 직접 작성") + "</div>";
     return h + '<div class="mt-lay">' + left + right + "</div>";
   }
@@ -3796,7 +3797,12 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
   /* ---------- 받아쓰기 · AI 정리 ---------- */
   function toggleDict() {
     if (!dict) return;
-    if (ui.dictOn) { dict.stop().catch(function () {}); return; }
+    if (ui.dictOn) { ui.dictWant = false; dict.stop().catch(function () {}); return; }
+    dictGo();
+  }
+  var DICT_WHY = { hidden: "화면이 가려지거나 다른 창·탭으로 넘어감", time_limit: "한 번에 최대 60분", upstream_error: "마이크 또는 음성 서비스 오류", rate_limited: "다른 곳에서 받아쓰기·마이크 사용 중", not_granted: "마이크 권한이 꺼짐", unavailable: "이 화면에서는 받아쓰기를 쓸 수 없음" };
+  function dictGo() {
+    ui.dictWant = true; ui.dictCut = ""; var c = $("#dictCut"); if (c) c.hidden = true;
     dict.start().catch(function (e) { if (e && (e.code === "dismissed" || e.code === "stopped")) return; toast("받아쓰기를 시작하지 못했습니다 (" + ((e && e.code) || "오류") + ")"); });
   }
   function spkBtns() { var n = ui.spkN || 4, h = ""; for (var i = 1; i <= n; i++) h += '<button class="btn sm' + (ui.spk === i ? " pri" : "") + '" data-act="spk" data-v="' + i + '">사람' + i + "</button>"; return h; }
@@ -3806,14 +3812,36 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
     var ta = $("#f-transcript"); if (ta) { ta.value = txt; ta.scrollTop = ta.scrollHeight; } patch("meetings", m.id, { transcript: txt });
     [].forEach.call(document.querySelectorAll('[data-act="spk"]'), function (b) { b.classList.toggle("pri", +b.dataset.v === i); });
   }
+  function dictResume(e) {
+    if (!dict || !ui.dictWant || ui.dictOn || !ui.dictCut) return;
+    if (!ui.detail || ui.detail.col !== "meetings") return;
+    if (e.target && e.target.closest && (e.target.closest('[data-act="dict"]') || (e.type === "pointerdown" && !e.target.closest("#main")))) return;
+    if (e.type === "keydown" && (e.key === "Escape" || e.key === "Tab")) return;
+    dictGo();
+  }
   function bindDict() {
     if (!dict) return;
-    dict.onState(function (s) { ui.dictOn = s.state === "listening" || s.state === "starting"; if (!ui.dictOn) ui.dictPartial = ""; var b = $("#dictBtn"); if (b) { b.textContent = ui.dictOn ? "받아쓰기 중지" : "받아쓰기 시작"; b.className = "btn " + (ui.dictOn ? "dng" : "pri"); } var l = $("#livePart"); if (l) l.innerHTML = ui.dictOn ? '<span class="dot"></span>듣는 중' : ""; });
+    document.addEventListener("pointerdown", dictResume, true); document.addEventListener("keydown", dictResume, true);
+    dict.onState(function (s) {
+      if (s.state === "idle") {
+        var r = s.reason || "upstream_error";
+        if (r === "stopped" || r === "viewer_stopped" || r === "dismissed") ui.dictWant = false;
+        else if (ui.dictWant) {
+          var hm = new Date().toTimeString().slice(0, 5), why = DICT_WHY[r] || DICT_WHY.upstream_error;
+          if (r === "not_granted" || r === "unavailable") ui.dictWant = false;
+          ui.dictCut = "녹음이 " + hm + "에 끊겼습니다 · " + why + (ui.dictWant ? ". 화면 아무 곳이나 한 번 누르면 이어서 받아쓰기합니다." : ".");
+          var m0 = ui.detail && ui.detail.col === "meetings" && byId("meetings", ui.detail.id);
+          if (m0 && canW) { var t0 = (m0.transcript || "").replace(/\s+$/, "") + "\n[녹음 끊김 " + hm + "]\n"; m0.transcript = t0; var ta0 = $("#f-transcript"); if (ta0) { ta0.value = t0; ta0.scrollTop = ta0.scrollHeight; } patch("meetings", m0.id, { transcript: t0 }); }
+          toast(ui.dictCut);
+        }
+        var c = $("#dictCut"); if (c) { c.textContent = ui.dictCut || ""; c.hidden = !ui.dictCut; }
+      }
+      ui.dictOn = s.state === "listening" || s.state === "starting"; if (!ui.dictOn) ui.dictPartial = ""; var b = $("#dictBtn"); if (b) { b.textContent = ui.dictOn ? "받아쓰기 중지" : "받아쓰기 시작"; b.className = "btn " + (ui.dictOn ? "dng" : "pri"); } var l = $("#livePart"); if (l) l.innerHTML = ui.dictOn ? '<span class="dot"></span>듣는 중' : ""; });
     dict.onPartial(function (p) { ui.dictPartial = p.text || ""; var l = $("#livePart"); if (l && ui.dictOn) l.innerHTML = '<span class="dot"></span>듣는 중 ' + esc(ui.dictPartial); });
     dict.onFinal(function (p) {
       if (!ui.detail || ui.detail.col !== "meetings") return;
       var m = byId("meetings", ui.detail.id); if (!m) return;
-      var txt = (m.transcript || "") + (m.transcript && !/\]\s$/.test(m.transcript) ? p.text : p.text.replace(/^\s+/, "")); m.transcript = txt;
+      var txt = (m.transcript || "") + (m.transcript && !/(\]\s|\n)$/.test(m.transcript) ? p.text : p.text.replace(/^\s+/, "")); m.transcript = txt;
       var ta = $("#f-transcript"); if (ta) { ta.value = txt; ta.scrollTop = ta.scrollHeight; }
       patch("meetings", m.id, { transcript: txt });
     });
