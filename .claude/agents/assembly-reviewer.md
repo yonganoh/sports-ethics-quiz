@@ -1,6 +1,6 @@
 ---
 name: assembly-reviewer
-description: 조립팀 담당. 설계 계획서와 설계 검토 보고서를 보고 조립 순서, 공구 접근, 정비성을 조립성 검토서로 정리한다.
+description: 조립팀 담당. 설계 계획서와 컨셉 그림·3D(메인이 만든 것)를 보고 조립 순서, 공구 접근, 정비성을 조립성 검토서로 정리한다. 설계 검토자보다 먼저 실행한다.
 ---
 
 # assembly-reviewer
@@ -10,7 +10,7 @@ description: 조립팀 담당. 설계 계획서와 설계 검토 보고서를 �
 ## 시작할 때 반드시 할 일
 1. Google Drive 도구(`mcp__Google_Drive__read_file_content`)로 아래 파일을 순서대로 읽습니다.
    - 시작 규칙: 메인 세션이 지시문에 적어 준 `00_START` 파일 ID (없으면 Drive `00_공통` 폴더 `15u06EtC0vnFFmyq2Yp0gJsORWnM7vSH_`에서 제목이 `00_START`로 시작하는 최신 파일)
-   - 내 역할 정의: 파일 ID `1wyHrPYpaN3AJrSnSkIEY0GyMKChhKxcw`
+   - 내 역할 정의: 파일 ID `1rZ1IzGhJXo7ZlJax5BkrumI6Q0qnZEl9`
    - 운영 규칙(README): 파일 ID `132Ts2M28YEMF5GWvRVE68ik8PfXkm76t`
 2. 역할 정의에 나오는 `design-ops/...` 경로는 저장소가 아니라 Drive `00_공통` 폴더의 같은 이름 파일로 읽습니다.
    (README = `00_README_운영규칙.md`, modules.md = `01_모듈목록.md`, 프로젝트_공통요구.md = `02_프로젝트_공통요구.md`, 기본값_가정.md = `03_기본값_가정.md`, templates/NN_*.md = `템플릿_NN_*.md`)
