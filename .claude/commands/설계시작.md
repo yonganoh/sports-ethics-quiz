@@ -5,7 +5,7 @@ argument-hint: [프로젝트] [모듈]
 
 설계 시작 명령이다. 인자: $ARGUMENTS
 
-1. Google Drive `00_공통` 폴더(`15u06EtC0vnFFmyq2Yp0gJsORWnM7vSH_`)에서 제목이 `00_START`로 시작하는 최신 파일(현재 ID `1W-xJnRqsRgHhZ3LwfUE1AGGEjWmzNgsP`)을 읽는다.
+1. Google Drive `00_공통` 폴더(`15u06EtC0vnFFmyq2Yp0gJsORWnM7vSH_`)에서 제목이 `00_START`로 시작하는 최신 파일(현재 ID `1XVbgLNxa99QWFDSHK_N-4Fw6CQlinu6R`)을 읽는다.
 2. 대시보드 https://claude.ai/artifact/SpewTfA39w8nvXMfmCx19F 의 `refs` 컬렉션 `r00-guide`를 ArtifactData로 읽는다.
 3. `00_START` 2장의 워크플로(2026-11-26 개정)대로 진행한다.
    - **0단계:** 필요 정보를 한 번에 모아 선택형으로 묻는다(이미 아는 것은 묻지 않는다). 실행 방식(에이전트 6명 실행 / 절약)도 같이 묻는다. 답을 받으면 컨셉 3안을 그림으로 보여 주고 사용자가 한 안을 고른다.
