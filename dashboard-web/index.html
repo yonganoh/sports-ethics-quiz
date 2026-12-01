@@ -241,6 +241,16 @@ td.pri { font-weight: 700; min-width: 180px; overflow-wrap: anywhere; }
 
 /* meetings */
 .rec { display: grid; gap: 8px; }
+.tgrp { list-style: none; border-bottom: 1px solid var(--line); padding: 2px 0; }
+.tg-h { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: 0; padding: 7px 0; cursor: pointer; text-align: left; min-width: 0; }
+.tg-h b { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13.5px; }
+.tg-c { display: inline-block; width: 14px; transition: transform .15s; color: var(--muted); } .tg-h[aria-expanded="true"] .tg-c { transform: rotate(90deg); }
+.tg-n { font-family: var(--font-mono); font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; }
+.tgrp.all .tg-h b { color: var(--muted); text-decoration: line-through; }
+.tg-b { margin: 0 0 4px 22px; border-left: 2px solid var(--line); padding-left: 10px; } .tg-b .row:last-child { border-bottom: 0; }
+.addrow .grp-in { flex: 0 1 140px; }
+@media (max-width: 640px) { .addrow { flex-wrap: wrap; } .addrow #newTodo { flex: 1 1 100%; } .addrow .grp-in { flex: 1 1 0; } }
+.tr-file { position: relative; overflow: hidden; display: inline-flex; align-items: center; } .tr-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
 .rec .dict-cut { font-size: 13px; font-weight: 600; color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--bad) 40%, var(--line)); border-radius: 8px; padding: 8px 12px; line-height: 1.5; }
 .rec .live { font-size: 13px; color: var(--muted); min-height: 20px; font-style: italic; }
 .rec .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--bad); margin-right: 6px; animation: pulse 1.2s infinite; }
@@ -988,7 +998,7 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
   function tEnd(x) { return x.end && x.date && x.end > x.date ? x.end : x.date; }
   function dGap(a, b) { return Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 864e5); }
   function pushTodo(r, x, d, k, tag, col) {
-    if (!x.date) return; var e = tEnd(x), o = { k: k, t: x.title, tag: tag, col: col, id: x.id, done: !!x.done, sp: "" };
+    if (!x.date) return; var e = tEnd(x), o = { k: k, t: x.title, tag: tag, col: col, id: x.id, done: !!x.done, sp: "", grp: (x.grp || "").trim() };
     if (d >= x.date && d <= e) { if (e > x.date) { o.sp = d === x.date ? "s" : d === e ? "e" : "m"; o.tag = tag + " " + (dGap(x.date, d) + 1) + "/" + (dGap(x.date, e) + 1) + "일"; } r.push(o); }
     else if (!x.done && e < d && d === TODAY()) { o.late = true; o.tag = dGap(e, d) + "일 지남"; r.push(o); }
   }
@@ -997,6 +1007,20 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
     var open = it.k === "todo" || it.k === "ptodo" ? (canW || it.k === "ptodo" ? ' data-act="todo-edit" data-col="' + it.col + '" data-id="' + it.id + '" title="눌러서 수정"' : "") : ' data-act="open" data-col="' + it.col + '" data-id="' + it.id + '"';
     var ed = startEd(it);
     return '<li class="row' + (ed ? " mvrow" : "") + '">' + chk + '<span class="tag k-' + it.k + (it.late ? " late" : "") + '">' + it.tag + '</span><button class="go t' + (it.done ? " done" : "") + '"' + open + ">" + esc(it.t) + "</button>" + (open.indexOf("todo-edit") > 0 ? '<button class="btn sm" data-act="todo-edit" data-col="' + it.col + '" data-id="' + it.id + '">수정</button>' : "") + ed + "</li>";
+  }
+  /* 할 일 묶음: 같은 묶음 이름의 할 일을 토글 하나로 접고 편다 */
+  function grpNames() { var o = {}; D.todos.concat(D.personal.filter(function (x) { return x.kind === "todo"; })).forEach(function (x) { var g = (x.grp || "").trim(); if (g) o[g] = 1; }); return Object.keys(o).sort(); }
+  function grpDl() { return '<datalist id="grpList">' + grpNames().map(function (g) { return '<option value="' + esc(g) + '">'; }).join("") + "</datalist>"; }
+  function grpRows(items, rowFn, key) {
+    rowFn = rowFn || itemRow; var out = [], seen = {};
+    items.forEach(function (it) {
+      var g = (it.k === "todo" || it.k === "ptodo") && it.grp;
+      if (!g) { out.push(rowFn(it)); return; }
+      if (seen[g]) return; seen[g] = 1;
+      var mem = items.filter(function (x) { return (x.k === "todo" || x.k === "ptodo") && x.grp === g; }), dn = mem.filter(function (x) { return x.done; }).length, k2 = key + "|" + g, op = !!(ui.tgOpen && ui.tgOpen[k2]);
+      out.push('<li class="tgrp' + (dn === mem.length ? " all" : "") + '"><button class="tg-h" data-act="tg-tog" data-k="' + esc(k2) + '" aria-expanded="' + op + '"><span class="tg-c" aria-hidden="true">›</span><b>' + esc(g) + '</b><span class="tg-n">' + dn + "/" + mem.length + "</span></button>" + (op ? '<ul class="list tg-b">' + mem.map(rowFn).join("") + "</ul>" : "") + "</li>");
+    });
+    return out.join("");
   }
   /* 모듈 시작 · 일정 시작은 그 자리에서 시작일을 바꾼다 */
   function startEd(it) {
@@ -1212,7 +1236,7 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
     var m = $("#modal"); if (!ui.modal) { m.hidden = true; m.innerHTML = ""; return; }
     var k = ui.modal.kind, h;
     if (k === "edit") { var ed = byId(ui.modal.col, ui.modal.id); if (!ed) { ui.modal = null; m.hidden = true; m.innerHTML = ""; return; }
-      h = '<h2>' + (ui.modal.col === "personal" ? "개인 할 일 수정" : "할 일 수정") + '</h2><div class="fld"><label for="ed-title">내용</label><input id="ed-title" type="text" value="' + esc(ed.title) + '"></div><div class="g2 span-f"><div class="fld"><label for="ed-date">시작일</label><input id="ed-date" type="date" value="' + esc(ed.date) + '"></div><div class="fld"><label for="ed-end">종료일 <span class="muted">(여러 날이면)</span></label><input id="ed-end" type="date" value="' + esc(ed.end && ed.end > ed.date ? ed.end : "") + '"></div></div><div class="chips span-q"><button class="btn sm" data-act="ed-ext" data-v="1">+1일 연장</button><button class="btn sm" data-act="ed-ext" data-v="7">+1주 연장</button><button class="btn sm" data-act="ed-tom">내일로 미루기</button><button class="btn sm" data-act="ed-one">하루짜리로</button></div><div class="sm muted" id="ed-span">' + spanText(ed.date, ed.end) + '</div><div class="acts" style="justify-content:space-between"><button class="btn dng" data-act="edit-del">삭제</button><span class="acts"><button class="btn" data-act="modal-close">취소</button><button class="btn pri" data-act="edit-save">저장</button></span></div>'; }
+      h = '<h2>' + (ui.modal.col === "personal" ? "개인 할 일 수정" : "할 일 수정") + '</h2><div class="fld"><label for="ed-title">내용</label><input id="ed-title" type="text" value="' + esc(ed.title) + '"></div><div class="fld"><label for="ed-grp">묶음 <span class="muted">(같은 이름끼리 토글로 묶임, 비우면 낱개)</span></label><input id="ed-grp" type="text" list="grpList" value="' + esc(ed.grp || "") + '">' + grpDl() + '</div><div class="g2 span-f"><div class="fld"><label for="ed-date">시작일</label><input id="ed-date" type="date" value="' + esc(ed.date) + '"></div><div class="fld"><label for="ed-end">종료일 <span class="muted">(여러 날이면)</span></label><input id="ed-end" type="date" value="' + esc(ed.end && ed.end > ed.date ? ed.end : "") + '"></div></div><div class="chips span-q"><button class="btn sm" data-act="ed-ext" data-v="1">+1일 연장</button><button class="btn sm" data-act="ed-ext" data-v="7">+1주 연장</button><button class="btn sm" data-act="ed-tom">내일로 미루기</button><button class="btn sm" data-act="ed-one">하루짜리로</button></div><div class="sm muted" id="ed-span">' + spanText(ed.date, ed.end) + '</div><div class="acts" style="justify-content:space-between"><button class="btn dng" data-act="edit-del">삭제</button><span class="acts"><button class="btn" data-act="modal-close">취소</button><button class="btn pri" data-act="edit-save">저장</button></span></div>'; }
     else if (k === "settings") h = '<h2>설정</h2>' + TGLS.map(function (x) { return tglHtml(x[0], x[1], x[2]); }).join("") + '<div class="tgl"><div><b>조명</b><div class="sm muted">웜 톤과 다크 전환</div></div><button class="btn" data-act="theme">전환</button></div>' + (isAdmin ? '<div class="tgl"><div><b>글자 수정 모드 (관리자)</b><div class="sm muted">화면의 글자를 눌러 직접 고칩니다. 모든 사용자에게 적용</div></div><button class="btn" data-act="tx-on">켜기</button></div>' : "") + '<div class="acts" style="justify-content:flex-end"><button class="btn pri" data-act="modal-close">닫기</button></div>';
     else h = '<h2>새 항목</h2><div class="seg">' + Object.keys(QK).map(function (x) { return '<button data-act="modal-kind" data-kind="' + x + '" aria-pressed="' + (x === k) + '" style="--c:var(--pri-bg)">' + QK[x][0] + "</button>"; }).join("") + '</div><div class="fld"><label for="qa-title">' + QK[k][0] + (k === "module" ? " 이름" : " 내용") + '</label><input id="qa-title" type="text" value="' + esc(ui.modal.title || "") + '" placeholder="' + (k === "todo" ? "예: 031 방열판 STEP 검토" : k === "issue" ? "예: 접속점 위치 회신" : "예: 차상서버랙") + '"></div><div class="fld"><label for="qa-date">' + QK[k][1] + '</label><input id="qa-date" type="date" value="' + esc(ui.modal.date != null ? ui.modal.date : (k === "todo" ? TODAY() : "")) + '"></div>' + (k === "todo" || k === "ptodo" ? '<div class="fld"><label for="qa-end">종료일 <span class="muted">(여러 날 걸리는 일이면)</span></label><input id="qa-end" type="date" value=""></div>' : "") + '<div class="sm muted">' + (k === "todo" ? "TODO · 달력에 추가됩니다." : esc(curP().name) + " 프로젝트에 추가됩니다.") + '</div><div class="acts" style="justify-content:flex-end"><button class="btn" data-act="modal-close">취소</button><button class="btn pri" data-act="qa-save">추가</button></div>';
     m.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="' + (k === "settings" ? "설정" : "새 항목") + '">' + h + "</div>"; m.hidden = false;
@@ -1226,8 +1250,9 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
     if (!date || end <= date) end = "";
     if (!title) { toast("내용을 입력하세요"); return; }
     if (M.col === "todos" && !date) { toast("날짜를 넣어 주세요"); return; }
-    if (doc) { doc.title = title; doc.date = date; doc.end = end; }
-    patch(M.col, M.id, { title: title, date: date, end: end }); ui.modal = null; renderModal(); toast("수정했습니다"); sr();
+    var grp = (($("#ed-grp") || {}).value || "").trim();
+    if (doc) { doc.title = title; doc.date = date; doc.end = end; doc.grp = grp; }
+    patch(M.col, M.id, { title: title, date: date, end: end, grp: grp }); ui.modal = null; renderModal(); toast("수정했습니다"); sr();
   }
   function qaSave() {
     var title = (($("#qa-title") || {}).value || "").trim(), date = ($("#qa-date") || {}).value || "", qend = ($("#qa-end") || {}).value || "", k = ui.modal.kind, data, col;
@@ -1765,9 +1790,9 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
     if (ui.day) return vDay();
     var t = TODAY(), items = itemsOn(t).sort(function (a, b) { return (b.late ? 1 : 0) - (a.late ? 1 : 0); });
     var h = head("", "TODO · 달력", "프로젝트 · ECM · 이슈 · 회의에 걸린 날짜가 자동으로 모입니다.<br>날짜를 누르면 그날 페이지가 열립니다.<br>여러 날 걸리는 일은 <b>수정</b>에서 종료일을 넣거나, 컴퓨터에서는 달력 막대 오른쪽 끝을 끌어 늘립니다.", "");
-    var left = '<div class="card"><h2>오늘 · ' + fmt(t) + '</h2><ul class="list">' + (items.length ? items.map(itemRow).join("") : '<li class="empty">오늘 잡힌 항목이 없습니다.</li>') + "</ul>" +
-      (canW ? '<div class="addrow"><input class="in" type="text" id="newTodo" placeholder="할 일 추가" aria-label="할 일"><button class="btn pri" data-act="todo-add" data-date="' + t + '">추가</button></div>' : "") + "</div>";
-    var up = ""; for (var i = 1; i <= 7; i++) { var d = addDays(t, i), its = itemsOn(d).filter(function (x) { return x.sp !== "m" && x.sp !== "e"; }); if (its.length) up += '<div class="daygrp">' + fmt(d) + '</div><ul class="list">' + its.map(itemRow).join("") + "</ul>"; }
+    var left = '<div class="card"><h2>오늘 · ' + fmt(t) + '</h2><ul class="list">' + (items.length ? grpRows(items, itemRow, "today") : '<li class="empty">오늘 잡힌 항목이 없습니다.</li>') + "</ul>" +
+      (canW ? addRowHtml(t) : "") + "</div>";
+    var up = ""; for (var i = 1; i <= 7; i++) { var d = addDays(t, i), its = itemsOn(d).filter(function (x) { return x.sp !== "m" && x.sp !== "e"; }); if (its.length) up += '<div class="daygrp">' + fmt(d) + '</div><ul class="list">' + grpRows(its, itemRow, d) + "</ul>"; }
     left += '<div class="card"><h2>앞으로 7일</h2>' + (up || '<div class="empty">걸린 일정이 없습니다.</div>') + "</div>";
     return h + '<div class="todo-lay"><div style="display:grid;gap:14px">' + left + "</div>" + calendar() + "</div>";
   }
@@ -1799,13 +1824,15 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
   function vDay() {
     var d = ui.day, its = itemsOn(d), todos = its.filter(function (i) { return i.k === "todo"; }), others = its.filter(function (i) { return i.k !== "todo"; }), note = byId("days", d);
     var h = head('<button class="linkbtn" data-act="back">← 달력</button>', fyLong(d), d === TODAY() ? "오늘" : ddText(d), '<button class="btn" data-act="day-step" data-v="-1">‹ 전날</button><button class="btn" data-act="day-step" data-v="1">다음날 ›</button>');
-    h += '<div class="g2"><div class="card"><h2>할 일</h2><ul class="list">' + (todos.length ? todos.map(function (i) {
+    var dayRow = function (i) {
       return '<li class="row"><input type="checkbox" data-act="todo-toggle" data-id="' + i.id + '"' + (i.done ? " checked" : "") + (canW ? "" : " disabled") + ' aria-label="완료"><span class="t' + (i.done ? " done" : "") + '">' + esc(i.t) + "</span>" + (i.tag !== "TODO" ? '<span class="tag' + (i.late ? " late" : "") + '">' + i.tag.replace("TODO ", "") + "</span>" : "") + (canW ? '<button class="btn sm" data-act="todo-edit" data-col="todos" data-id="' + i.id + '">수정</button><button class="btn sm" data-act="todo-del" data-id="' + i.id + '">삭제</button>' : "") + "</li>";
-    }).join("") : '<li class="empty">이 날 등록된 할 일이 없습니다.</li>') + "</ul>" + (canW ? '<div class="addrow"><input class="in" type="text" id="newTodo" placeholder="할 일 추가" aria-label="할 일"><button class="btn pri" data-act="todo-add" data-date="' + d + '">추가</button></div>' : "") + "</div>" +
+    };
+    h += '<div class="g2"><div class="card fld"><h2>업무 일지</h2><textarea id="dayNote" data-col="days" data-id="' + d + '" data-f="note" rows="9" placeholder="오늘 한 일, 협의한 내용, 내일 이어서 할 일"' + (canW ? "" : " disabled") + ">" + esc(note ? note.note : "") + "</textarea></div>" +
       '<div class="card"><h2>이 날 걸린 일정</h2><ul class="list">' + (others.length ? others.map(itemRow).join("") : '<li class="empty">프로젝트·ECM·이슈·회의 일정이 없습니다.</li>') + "</ul></div></div>";
-    h += '<div class="card fld"><h2>업무 일지</h2><textarea id="dayNote" data-col="days" data-id="' + d + '" data-f="note" rows="9" placeholder="오늘 한 일, 협의한 내용, 내일 이어서 할 일"' + (canW ? "" : " disabled") + ">" + esc(note ? note.note : "") + "</textarea></div>";
+    h += '<div class="card"><h2>할 일</h2><ul class="list">' + (todos.length ? grpRows(todos, dayRow, "day") : '<li class="empty">이 날 등록된 할 일이 없습니다.</li>') + "</ul>" + (canW ? addRowHtml(d) : "") + "</div>";
     return h;
   }
+  function addRowHtml(date) { return '<div class="addrow"><input class="in" type="text" id="newTodo" placeholder="할 일 추가" aria-label="할 일"><input class="in grp-in" type="text" id="newTodoGrp" list="grpList" placeholder="묶음 (선택)" aria-label="묶음 이름" value="' + esc(ui.lastGrp || "") + '"><button class="btn pri" data-act="todo-add" data-date="' + date + '">추가</button></div>' + grpDl() + '<div class="sm muted">묶음 이름을 넣으면 같은 이름끼리 토글 하나로 묶입니다. 비우면 낱개로 들어갑니다.</div>'; }
   var fyLong = function (s) { var d = pd(s); return d.getFullYear() + "년 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + DOW[d.getDay()] + "요일"; };
 
   /* ---------- 회의록 ---------- */
@@ -1849,7 +1876,7 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
           (canW ? '<span style="display:flex;gap:4px"><button class="btn sm" data-act="act-todo" data-id="' + m.id + '" data-i="' + i + '"' + (a.sent ? " disabled" : "") + ">" + (a.sent ? "보냄" : "TODO로") + '</button><button class="btn sm dng" data-act="act-del" data-id="' + m.id + '" data-i="' + i + '" aria-label="삭제">✕</button></span>' : "") + "</div>";
       }).join("") : '<div class="muted sm">아직 없습니다.</div>') + (canW ? '<button class="btn sm" data-act="act-add" data-id="' + m.id + '" style="margin-top:4px">+ 액션아이템</button>' : "") + "</div>" + f("discussion", "논의 내용", 10, "논의한 내용과 이유") + f("next", "다음 회의", 2, "일정·준비할 것") + "</div>";
     var recBtn = dict ? '<button class="btn ' + (ui.dictOn ? "dng" : "pri") + '" data-act="dict" id="dictBtn"' + dis + ">" + (ui.dictOn ? "받아쓰기 중지" : "받아쓰기 시작") + "</button>" : '<span class="muted sm">이 브라우저에서는 받아쓰기를 쓸 수 없습니다. 아래 칸에 전사문을 붙여넣으면 됩니다.</span>';
-    var right = '<div class="card rec"><h2 style="font-size:14px">녹음 · 전사 · AI 정리</h2><div class="acts">' + recBtn + (sample ? '<button class="btn" data-act="ai-redo" id="aiRedo"' + (canW && !ui.aiBusy ? "" : " disabled") + ">" + (ui.redoArm === m.id ? "한 번 더 누르면 덮어씁니다" : "새 모양으로 다시 정리") + "</button>" : "") + '<button class="btn" data-act="mt-copy">정리 복사</button>' + (sample ? '<button class="btn" data-act="ai" id="aiBtn"' + (canW && !ui.aiBusy ? "" : " disabled") + ">" + (ui.aiBusy ? "정리 중…" : "AI로 양식 정리") + "</button>" : "") + '</div>' + (canW ? '<div class="spk"><span class="sm" style="font-weight:700">말하는 사람</span>' + spkBtns() + '<button class="btn sm" data-act="spk-add" aria-label="사람 추가">+</button></div><div class="sm muted">말하는 사람이 바뀔 때 누르면 전사문에 이름표가 들어갑니다. 안 눌러도 AI 정리가 화자를 추정합니다.</div>' : "") + '<div class="sm muted">긴 회의는 휴대폰 녹음 앱(홈 화면 녹음 위젯)으로 녹음하면 화면을 꺼도 끊기지 않습니다. 끝나면 글로 변환해 아래 전사문 칸에 붙여넣으세요.</div>' + '<div class="dict-cut" id="dictCut"' + (ui.dictCut && !ui.dictOn ? "" : " hidden") + ">" + esc(ui.dictCut || "") + "</div>" + '<div class="live" id="livePart">' + (ui.dictOn ? '<span class="dot"></span>듣는 중 ' + esc(ui.dictPartial) : "") + '</div><div class="sm muted" id="aiMsg">' + esc(ui.aiMsg) + "</div>" +
+    var right = '<div class="card rec"><h2 style="font-size:14px">녹음 · 전사 · AI 정리</h2><div class="acts">' + recBtn + (sample ? '<button class="btn" data-act="ai-redo" id="aiRedo"' + (canW && !ui.aiBusy ? "" : " disabled") + ">" + (ui.redoArm === m.id ? "한 번 더 누르면 덮어씁니다" : "새 모양으로 다시 정리") + "</button>" : "") + (canW ? '<label class="btn tr-file">전사 파일 불러오기<input type="file" id="trFile" accept=".txt,.text,.md,.srt,.vtt,text/plain"></label>' : "") + '<button class="btn" data-act="mt-copy">정리 복사</button>' + (sample ? '<button class="btn" data-act="ai" id="aiBtn"' + (canW && !ui.aiBusy ? "" : " disabled") + ">" + (ui.aiBusy ? "정리 중…" : "AI로 양식 정리") + "</button>" : "") + '</div>' + (canW ? '<div class="spk"><span class="sm" style="font-weight:700">말하는 사람</span>' + spkBtns() + '<button class="btn sm" data-act="spk-add" aria-label="사람 추가">+</button></div><div class="sm muted">말하는 사람이 바뀔 때 누르면 전사문에 이름표가 들어갑니다. 안 눌러도 AI 정리가 화자를 추정합니다.</div>' : "") + '<div class="sm muted">긴 회의는 휴대폰 녹음 앱(홈 화면 녹음 위젯)으로 녹음하면 화면을 꺼도 끊기지 않습니다. 끝나면 글로 변환해 아래 전사문 칸에 붙여넣으세요.</div>' + '<div class="dict-cut" id="dictCut"' + (ui.dictCut && !ui.dictOn ? "" : " hidden") + ">" + esc(ui.dictCut || "") + "</div>" + '<div class="live" id="livePart">' + (ui.dictOn ? '<span class="dot"></span>듣는 중 ' + esc(ui.dictPartial) : "") + '</div><div class="sm muted" id="aiMsg">' + esc(ui.aiMsg) + "</div>" +
       f("transcript", "전사문 (받아쓰기 또는 붙여넣기)", 12, "회의 내용이 여기에 쌓입니다") + f("dialog", "화자 구분 전사문 (AI 추정)", 8, "AI로 양식 정리를 누르면 사람1, 사람2로 나눈 결과가 들어옵니다. 추정이라 틀릴 수 있습니다") + f("summary", "요약", 5, "AI 정리 결과 또는 직접 작성") + "</div>";
     return h + '<div class="mt-lay">' + left + right + "</div>";
   }
@@ -3632,7 +3659,7 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
       case "add": { if (!canW) return; var data = SC[col].def(); if (PS.indexOf(col) >= 0 && !data.projectId) data.projectId = ui.pid; if (col === "modules") { data.order = D.modules.length + 1; } if (col === "milestones") data.order = D.milestones.length + 1; var nid = create(col, data); if (nid) { D[col].push(Object.assign({ id: nid }, data)); openItem(col, nid); } break; }
       case "del": { var key = col + "/" + id; if (ui.confirm !== key) { ui.confirm = key; sr(); return; } ui.confirm = ""; remove(col, id); D[col] = D[col].filter(function (x) { return x.id !== id; }); ui.detail = null; if (col === "refs") ui.refId = null; sr(); break; }
       case "todo-toggle": if (!canW) return; { var t = byId("todos", id); if (t) { t.done = !t.done; patch("todos", id, { done: t.done }); sr(); } } break;
-      case "todo-add": { var inp = $("#newTodo"); if (!inp || !inp.value.trim()) { toast("할 일을 입력하세요"); return; } var data2 = { title: inp.value.trim(), date: d.date, done: false }, n2 = create("todos", data2); if (n2) D.todos.push(Object.assign({ id: n2 }, data2)); inp.value = ""; sr(); break; }
+      case "todo-add": { var inp = $("#newTodo"); if (!inp || !inp.value.trim()) { toast("할 일을 입력하세요"); return; } var gi = $("#newTodoGrp"), g2 = gi ? gi.value.trim() : ""; ui.lastGrp = g2; var data2 = { title: inp.value.trim(), date: d.date, done: false }; if (g2) { data2.grp = g2; ui.tgOpen = ui.tgOpen || {}; ["today", "day", d.date].forEach(function (k) { ui.tgOpen[k + "|" + g2] = true; }); } var n2 = create("todos", data2); if (n2) D.todos.push(Object.assign({ id: n2 }, data2)); inp.value = ""; sr(); break; }
       case "todo-del": remove("todos", id); D.todos = D.todos.filter(function (x) { return x.id !== id; }); sr(); break;
       case "cal": { var y = +ui.cal.slice(0, 4), m = +ui.cal.slice(5, 7) - 1 + (+d.v); if (d.v === "0") { ui.cal = TODAY().slice(0, 7); } else { var nd = new Date(y, m, 1); ui.cal = nd.getFullYear() + "-" + pad(nd.getMonth() + 1); } sr(); break; }
       case "day-open": ui.day = d.date; ui.view = "todo"; ui.detail = null; try { location.hash = "todo"; } catch (x) {} sr(); window.scrollTo(0, 0); break;
@@ -3696,6 +3723,7 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
       case "qa-save": qaSave(); break;
       case "todo-edit": if (e.target.type === "checkbox") return; ui.modal = { kind: "edit", col: d.col, id: id }; renderModal(); break;
       case "edit-save": editSave(); break;
+      case "tg-tog": { ui.tgOpen = ui.tgOpen || {}; ui.tgOpen[d.k] = !ui.tgOpen[d.k]; sr(); break; }
       case "ed-ext": edSpan(function (a, b) { if (!a.value) a.value = TODAY(); b.value = addDays(b.value && b.value > a.value ? b.value : a.value, +d.v); }); break;
       case "ed-tom": edSpan(function (a, b) { var n = b.value && a.value && b.value > a.value ? dGap(a.value, b.value) : 0, t2 = addDays(TODAY(), 1); a.value = t2; b.value = n ? addDays(t2, n) : ""; }); break;
       case "ed-one": edSpan(function (a, b) { b.value = ""; }); break;
@@ -3750,8 +3778,31 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
   }
   document.addEventListener("click", onAct);
   document.addEventListener("twtap", onAct);
+  function trClean(name, t) {
+    t = t.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+    if (/\.(srt|vtt)$/i.test(name)) t = t.split("\n").filter(function (l) { return !/^WEBVTT/.test(l) && !/^\d+$/.test(l.trim()) && !/-->/.test(l); }).join("\n").replace(/\n{3,}/g, "\n\n");
+    return t.trim();
+  }
+  function trDecode(buf) {
+    try { return new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch (e) {}
+    var b = new Uint8Array(buf); if (b[0] === 0xFF && b[1] === 0xFE) return new TextDecoder("utf-16le").decode(buf); if (b[0] === 0xFE && b[1] === 0xFF) return new TextDecoder("utf-16be").decode(buf);
+    try { return new TextDecoder("euc-kr").decode(buf); } catch (e) { return new TextDecoder("utf-8").decode(buf); }
+  }
+  function trLoad(el) {
+    var f = el.files && el.files[0]; el.value = ""; if (!f) return;
+    if (!ui.detail || ui.detail.col !== "meetings") return; var m = byId("meetings", ui.detail.id); if (!m) return;
+    if (f.size > 5e6) { toast("파일이 너무 큽니다 (5MB까지)"); return; }
+    if (/\.(docx?|hwp|pdf|m4a|mp3|wav)$/i.test(f.name)) { toast("글자 파일(txt)만 불러올 수 있습니다. 녹음 앱에서 텍스트(txt)로 내보내 주세요"); return; }
+    f.arrayBuffer().then(function (buf) {
+      var t = trClean(f.name, trDecode(buf)); if (!t) { toast("파일에 글자가 없습니다"); return; }
+      var cur = (m.transcript || "").replace(/\s+$/, ""), txt = cur ? cur + "\n\n[불러온 파일: " + f.name + "]\n" + t : t;
+      m.transcript = txt; var ta = $("#f-transcript"); if (ta) { ta.value = txt; ta.scrollTop = ta.scrollHeight; }
+      patch("meetings", m.id, { transcript: txt }); toast("전사문에 넣었습니다 (" + t.length.toLocaleString() + "자)" + (cur ? " · 기존 내용 뒤에 이어 붙임" : ""));
+    }).catch(function () { toast("파일을 읽지 못했습니다"); });
+  }
   document.addEventListener("change", function (e) {
     var el = e.target, d = el.dataset;
+    if (el.id === "trFile") { trLoad(el); return; }
     if (d.scale) { ui.scale = +el.value || 10; sr(); return; }
     if (d.dmf) { dmField(el, false); return; }
     if (d.modsort) { modState().sort = el.value; modStateSave(); sr(); return; }
