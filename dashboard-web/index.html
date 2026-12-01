@@ -250,6 +250,7 @@ td.pri { font-weight: 700; min-width: 180px; overflow-wrap: anywhere; }
 .row.tdr { position: relative; padding-left: 20px; }
 .tdh { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 18px; text-align: center; color: var(--muted); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; font-size: 15px; line-height: 28px; opacity: .55; } .tdh:hover { opacity: 1; }
 li.tdrop { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); box-shadow: inset 0 0 0 2px var(--accent); border-radius: 8px; }
+li.tdbefore { box-shadow: inset 0 3px 0 var(--accent); } li.tdafter { box-shadow: inset 0 -3px 0 var(--accent); }
 li.tdsrc { opacity: .4; } body.tdragging { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 .tdghost { position: fixed; left: 0; top: 0; z-index: 400; pointer-events: none; max-width: 260px; padding: 6px 12px; border-radius: 10px; background: var(--ink); color: var(--bg); font-size: 13px; box-shadow: 0 8px 20px rgba(0,0,0,.25); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tr-file { position: relative; display: inline-flex; align-items: center; } .tr-file input { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip-path: inset(50%); pointer-events: none; }
@@ -1016,6 +1017,17 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
   function tgSave() { try { localStorage.setItem("tw-tgopen", JSON.stringify(TG_OPEN)); } catch (e) {} }
   function isTd(it) { return it.k === "todo" || it.k === "ptodo"; }
   function tdDrag(it) { return isTd(it) && (canW || it.k === "ptodo") ? '<span class="tdh" data-tdrag="' + it.col + "|" + it.id + '" title="끌어서 다른 할 일 위에 놓으면 그 안으로 들어갑니다">⠿</span>' : ""; }
+  /* 사용자가 정한 순서(ord). 할 일끼리만 그 자리 안에서 다시 줄 세운다. ord 없는 새 할 일은 뒤로 */
+  function ordSort(arr, docOf) {
+    docOf = docOf || function (it) { return byId(it.col, it.id); };
+    var slots = [], tds = [];
+    arr.forEach(function (it, i) { if (it.k ? isTd(it) : it.kind === "todo") { slots.push(i); tds.push({ it: it, i: i, o: (docOf(it) || {}).ord }); } });
+    if (!tds.some(function (x) { return typeof x.o === "number"; })) return arr;
+    tds.sort(function (a, b) { var ao = typeof a.o === "number" ? a.o : 1e15 + a.i, bo = typeof b.o === "number" ? b.o : 1e15 + b.i; return ao - bo; });
+    var out = arr.slice(); slots.forEach(function (sl, k) { out[sl] = tds[k].it; }); return out;
+  }
+  function pIt(x) { return { k: "ptodo", col: "personal", id: x.id, done: !!x.done, par: x.parent || "", doc: x }; }
+  function pList(arr) { var its = ordSort(arr.map(function (x) { return x.kind === "todo" ? pIt(x) : { k: "pn", doc: x }; }), function (it) { return it.doc; }); return grpRows(its, function (it) { return it.k === "ptodo" ? pTodoRow(it.doc) : pNoteRow(it.doc); }); }
   function grpRows(items, rowFn) {
     var inList = {}; items.forEach(function (x) { if (isTd(x)) inList[x.col + "|" + x.id] = 1; });
     var kidOf = function (x) { return isTd(x) && x.par && x.par !== x.id && inList[x.col + "|" + x.par]; };
@@ -1793,9 +1805,9 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
     if (ui.day) return vDay();
     var t = TODAY(), items = itemsOn(t).sort(function (a, b) { return (b.late ? 1 : 0) - (a.late ? 1 : 0); });
     var h = head("", "TODO · 달력", "프로젝트 · ECM · 이슈 · 회의에 걸린 날짜가 자동으로 모입니다.<br>날짜를 누르면 그날 페이지가 열립니다.<br>여러 날 걸리는 일은 <b>수정</b>에서 종료일을 넣거나, 컴퓨터에서는 달력 막대 오른쪽 끝을 끌어 늘립니다.", "");
-    var left = '<div class="card"><h2>오늘 · ' + fmt(t) + '</h2><ul class="list">' + (items.length ? grpRows(items, itemRow) : '<li class="empty">오늘 잡힌 항목이 없습니다.</li>') + "</ul>" +
+    var left = '<div class="card"><h2>오늘 · ' + fmt(t) + '</h2><ul class="list">' + (items.length ? grpRows(ordSort(items), itemRow) : '<li class="empty">오늘 잡힌 항목이 없습니다.</li>') + "</ul>" +
       (canW ? addRowHtml(t) : "") + "</div>";
-    var up = ""; for (var i = 1; i <= 7; i++) { var d = addDays(t, i), its = itemsOn(d).filter(function (x) { return x.sp !== "m" && x.sp !== "e"; }); if (its.length) up += '<div class="daygrp">' + fmt(d) + '</div><ul class="list">' + grpRows(its, itemRow) + "</ul>"; }
+    var up = ""; for (var i = 1; i <= 7; i++) { var d = addDays(t, i), its = itemsOn(d).filter(function (x) { return x.sp !== "m" && x.sp !== "e"; }); if (its.length) up += '<div class="daygrp">' + fmt(d) + '</div><ul class="list">' + grpRows(ordSort(its), itemRow) + "</ul>"; }
     left += '<div class="card"><h2>앞으로 7일</h2>' + (up || '<div class="empty">걸린 일정이 없습니다.</div>') + "</div>";
     return h + '<div class="todo-lay"><div style="display:grid;gap:14px">' + left + "</div>" + calendar() + "</div>";
   }
@@ -1832,10 +1844,10 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
     };
     h += '<div class="g2"><div class="card fld"><h2>업무 일지</h2><textarea id="dayNote" data-col="days" data-id="' + d + '" data-f="note" rows="9" placeholder="오늘 한 일, 협의한 내용, 내일 이어서 할 일"' + (canW ? "" : " disabled") + ">" + esc(note ? note.note : "") + "</textarea></div>" +
       '<div class="card"><h2>이 날 걸린 일정</h2><ul class="list">' + (others.length ? others.map(itemRow).join("") : '<li class="empty">프로젝트·ECM·이슈·회의 일정이 없습니다.</li>') + "</ul></div></div>";
-    h += '<div class="card"><h2>할 일</h2><ul class="list">' + (todos.length ? grpRows(todos, dayRow) : '<li class="empty">이 날 등록된 할 일이 없습니다.</li>') + "</ul>" + (canW ? addRowHtml(d) : "") + "</div>";
+    h += '<div class="card"><h2>할 일</h2><ul class="list">' + (todos.length ? grpRows(ordSort(todos), dayRow) : '<li class="empty">이 날 등록된 할 일이 없습니다.</li>') + "</ul>" + (canW ? addRowHtml(d) : "") + "</div>";
     return h;
   }
-  function addRowHtml(date) { return '<div class="addrow"><input class="in" type="text" id="newTodo" placeholder="할 일 추가" aria-label="할 일"><button class="btn pri" data-act="todo-add" data-date="' + date + '">추가</button></div><div class="sm muted">⠿ 손잡이를 끌어 다른 할 일 위에 놓으면 그 안으로 들어가 토글로 묶입니다. 빈 곳에 놓으면 다시 꺼냅니다.</div>'; }
+  function addRowHtml(date) { return '<div class="addrow"><input class="in" type="text" id="newTodo" placeholder="할 일 추가" aria-label="할 일"><button class="btn pri" data-act="todo-add" data-date="' + date + '">추가</button></div><div class="sm muted">⠿ 손잡이를 끌어 다른 할 일 가운데에 놓으면 그 안으로 들어가 토글로 묶이고, 위·아래 끝에 놓으면 순서가 바뀝니다. 빈 곳에 놓으면 묶음에서 꺼냅니다.</div>'; }
   var fyLong = function (s) { var d = pd(s); return d.getFullYear() + "년 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + DOW[d.getDay()] + "요일"; };
 
   /* ---------- 회의록 ---------- */
@@ -3399,12 +3411,13 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
   var pAll = function (kind) { return D.personal.filter(function (x) { return x.kind === kind; }); };
   function pTodoRow(x) {
     var t = TODAY();
-    return '<li class="row"><input type="checkbox" data-act="ptodo-toggle" data-id="' + x.id + '"' + (x.done ? " checked" : "") + ' aria-label="완료"><span class="t' + (x.done ? " done" : "") + '">' + esc(x.title) + "</span>" + (x.cat && x.cat !== "todo" ? '<span class="tag">' + esc(pcatName(x.cat)) + "</span>" : "") + (x.date ? '<span class="dd' + (!x.done && tEnd(x) < t ? " bad" : "") + '">' + fmt(x.date) + (tEnd(x) > x.date ? " ~ " + fmt(x.end) : "") + "</span>" : "") + '<button class="btn sm" data-act="todo-edit" data-col="personal" data-id="' + x.id + '">수정</button><button class="btn sm dng" data-act="p-del" data-id="' + x.id + '" aria-label="삭제">✕</button></li>';
+    return '<li class="row tdr" data-tid="personal|' + x.id + '">' + tdDrag({ k: "ptodo", col: "personal", id: x.id }) + '<input type="checkbox" data-act="ptodo-toggle" data-id="' + x.id + '"' + (x.done ? " checked" : "") + ' aria-label="완료"><span class="t' + (x.done ? " done" : "") + '">' + esc(x.title) + "</span>" + (x.cat && x.cat !== "todo" ? '<span class="tag">' + esc(pcatName(x.cat)) + "</span>" : "") + (x.date ? '<span class="dd' + (!x.done && tEnd(x) < t ? " bad" : "") + '">' + fmt(x.date) + (tEnd(x) > x.date ? " ~ " + fmt(x.end) : "") + "</span>" : "") + '<button class="btn sm" data-act="todo-edit" data-col="personal" data-id="' + x.id + '">수정</button><button class="btn sm dng" data-act="p-del" data-id="' + x.id + '" aria-label="삭제">✕</button></li>';
   }
+  function pNoteRow(x) { return '<li class="row"><span class="tag k-pnote">개인 일정</span><button class="go t" data-act="pnote-open" data-id="' + x.id + '">' + esc(x.title) + '</button><span class="dd">' + fmt(x.date) + "</span></li>"; }
   function pAddRow(cat) {
     return '<div class="addrow"><input class="in" type="text" id="pTodo" placeholder="할 일 추가 (Enter)" aria-label="할 일"><input class="in" type="date" id="pTodoDate" style="max-width:170px" aria-label="날짜">' +
       (cat ? '<input type="hidden" id="pTodoCat" value="' + cat + '">' : '<select class="in" id="pTodoCat" style="max-width:150px" aria-label="분류">' + PCATS.filter(function (x) { return x[0] !== "home"; }).map(function (x) { return '<option value="' + x[0] + '">' + (x[0] === "todo" ? "분류 없음" : x[1]) + "</option>"; }).join("") + "</select>") +
-      '<button class="btn pri" data-act="ptodo-add">추가</button></div>';
+      '<button class="btn pri" data-act="ptodo-add">추가</button></div><div class="sm muted">⠿ 손잡이를 끌어 다른 할 일 가운데에 놓으면 안으로 묶이고, 위·아래 끝에 놓으면 순서가 바뀝니다.</div>';
   }
   /* ---------- 다이어그램 보드 (개인) ----------
      자유롭게 놓는 상자 + 화살표. 상자는 글에 맞춰 커지고, 상자의 둥근 점을 끌어 다른 상자에 놓으면 화살표가 이어진다. */
@@ -3581,8 +3594,8 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
     var today = todos.filter(function (x) { return !x.done && x.date && x.date <= t; }).sort(byDate);
     var up = todos.filter(function (x) { return !x.done && x.date && x.date > t && x.date <= lim; }).concat(notes.filter(function (x) { return x.date && x.date >= t && x.date <= lim; })).sort(byDate);
     var h = head("", "개인 홈", "나만 보이는 공간입니다.<br>대시보드를 공유해도 다른 사람에게는 보이지 않습니다.", '<button class="btn pri" data-act="pcat" data-v="todo">+ 할 일</button>');
-    h += '<div class="g2"><div class="card"><h2>오늘 할 일 · 지난 것 <span class="cnt">' + today.length + '</span></h2>' + (today.length ? '<ul class="list">' + today.map(pTodoRow).join("") + "</ul>" : '<div class="empty">오늘 할 일이 없습니다.</div>') + pAddRow("") + "</div>" +
-      '<div class="card"><h2>앞으로 2주</h2>' + (up.length ? '<ul class="list">' + up.map(function (x) { return x.kind === "todo" ? pTodoRow(x) : '<li class="row"><span class="tag k-pnote">개인 일정</span><button class="go t" data-act="pnote-open" data-id="' + x.id + '">' + esc(x.title) + '</button><span class="dd">' + fmt(x.date) + "</span></li>"; }).join("") + "</ul>" : '<div class="empty">앞으로 2주 안에 잡힌 일정이 없습니다.<br>메모에 날짜를 넣으면 여기와 달력에 표시됩니다.</div>') + "</div></div>";
+    h += '<div class="g2"><div class="card"><h2>오늘 할 일 · 지난 것 <span class="cnt">' + today.length + '</span></h2>' + (today.length ? '<ul class="list">' + pList(today) + "</ul>" : '<div class="empty">오늘 할 일이 없습니다.</div>') + pAddRow("") + "</div>" +
+      '<div class="card"><h2>앞으로 2주</h2>' + (up.length ? '<ul class="list">' + pList(up) + "</ul>" : '<div class="empty">앞으로 2주 안에 잡힌 일정이 없습니다.<br>메모에 날짜를 넣으면 여기와 달력에 표시됩니다.</div>') + "</div></div>";
     h += '<div class="subt" style="margin:6px 2px 0"><span style="font-size:16px;font-weight:800">분류</span></div><div class="ptiles">' + PCATS.filter(function (x) { return x[0] !== "home" && x[0] !== "todo"; }).map(function (x) {
       var n = notes.filter(function (y) { return y.cat === x[0]; }).length, m = todos.filter(function (y) { return y.cat === x[0] && !y.done; }).length;
       return '<button class="card ptile" data-act="pcat" data-v="' + x[0] + '"><b>' + x[1] + '</b><span class="sm muted">' + PHINT[x[0]] + '</span><span class="cnt">' + (x[0] === "dgm" ? "다이어그램 " + pAll("diagram").length + "개" : "메모 " + n + " · 할 일 " + m) + "</span></button>";
@@ -3592,11 +3605,11 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
   function vPTodo() {
     var t = TODAY(), all = pAll("todo"), open = all.filter(function (x) { return !x.done; }), done = all.filter(function (x) { return x.done; });
     var today = open.filter(function (x) { return x.date && x.date <= t; }).sort(byDate), up = open.filter(function (x) { return x.date && x.date > t; }).sort(byDate), nod = open.filter(function (x) { return !x.date; });
-    var sec = function (title, arr, empty) { return '<div class="card"><h2>' + title + ' <span class="cnt">' + arr.length + "</span></h2>" + (arr.length ? '<ul class="list">' + arr.map(pTodoRow).join("") + "</ul>" : '<div class="empty">' + empty + "</div>") + "</div>"; };
+    var sec = function (title, arr, empty) { return '<div class="card"><h2>' + title + ' <span class="cnt">' + arr.length + "</span></h2>" + (arr.length ? '<ul class="list">' + pList(arr) + "</ul>" : '<div class="empty">' + empty + "</div>") + "</div>"; };
     var h = head("", "개인 할 일", "나만 보이는 할 일입니다.<br>날짜를 넣으면 TODO · 달력에도 '개인'으로 함께 표시됩니다.", "");
     h += '<div class="card">' + pAddRow("") + "</div>";
     h += '<div class="g3">' + sec("오늘 · 지난 것", today, "오늘 할 일이 없습니다.") + sec("예정", up, "예정된 할 일이 없습니다.") + sec("날짜 없음", nod, "없습니다.") + "</div>";
-    if (done.length) h += '<div class="card"><h2>완료 <span class="cnt">' + done.length + '</span> <button class="linkbtn" data-act="p-showdone">' + (ui.pShowDone ? "접기" : "펼치기") + "</button></h2>" + (ui.pShowDone ? '<ul class="list">' + done.map(pTodoRow).join("") + "</ul>" : "") + "</div>";
+    if (done.length) h += '<div class="card"><h2>완료 <span class="cnt">' + done.length + '</span> <button class="linkbtn" data-act="p-showdone">' + (ui.pShowDone ? "접기" : "펼치기") + "</button></h2>" + (ui.pShowDone ? '<ul class="list">' + pList(done) + "</ul>" : "") + "</div>";
     return h;
   }
   function vPNotes(c) {
@@ -3608,7 +3621,7 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
     if (!cur) view = '<div class="card"><div class="empty">왼쪽에서 메모를 고르거나 새 메모를 만드세요.</div></div>';
     else if (ui.pEdit) view = '<div class="card"><div class="fgrid"><div class="fld w"><label for="pn-title">제목</label><input id="pn-title" data-col="personal" data-id="' + cur.id + '" data-f="title" value="' + esc(cur.title) + '"></div><div class="fld"><label for="pn-date">날짜 (선택)</label><input id="pn-date" type="date" data-col="personal" data-id="' + cur.id + '" data-f="date" value="' + esc(cur.date) + '"><div class="help"><div class="hl"><span class="hk hk-w">무엇</span><span>넣으면 달력과 개인 홈에 일정으로 표시됩니다</span></div></div></div><div class="fld w"><label for="pn-body">내용</label><textarea id="pn-body" data-col="personal" data-id="' + cur.id + '" data-f="body" rows="16" placeholder="# 제목&#10;## 소제목&#10;- 목록&#10;**굵게**">' + esc(cur.body) + '</textarea><div class="help"><div class="hl"><span class="hk hk-t">쓰는 법</span><span># 제목 · ## 소제목 · - 목록 · **굵게**</span></div></div></div></div><div class="acts" style="margin-top:12px"><button class="btn pri" data-act="pnote-edit">보기로 돌아가기</button>' + delBtn("personal", cur.id) + "</div></div>";
     else view = '<div class="card"><div class="acts" style="justify-content:space-between;margin-bottom:8px"><span class="pill p-acc">' + esc(pcatName(c)) + (cur.date ? " · " + fmt(cur.date) : "") + '</span><button class="btn sm" data-act="pnote-edit">편집</button></div><h2 style="font-size:19px;margin:0 0 8px">' + esc(cur.title || "(제목 없음)") + '</h2><div class="md">' + (cur.body ? md(cur.body) : '<p class="muted">내용이 없습니다. 편집을 눌러 적어 보세요.</p>') + "</div></div>";
-    h += '<div class="refs-lay">' + side + '<div style="display:grid;gap:14px;min-width:0">' + view + '<div class="card"><h2>' + esc(pcatName(c)) + " 할 일 <span class=\"cnt\">" + todos.length + "</span></h2>" + (todos.length ? '<ul class="list">' + todos.map(pTodoRow).join("") + "</ul>" : '<div class="empty">이 분류의 할 일이 없습니다.</div>') + pAddRow(c) + "</div></div></div>";
+    h += '<div class="refs-lay">' + side + '<div style="display:grid;gap:14px;min-width:0">' + view + '<div class="card"><h2>' + esc(pcatName(c)) + " 할 일 <span class=\"cnt\">" + todos.length + "</span></h2>" + (todos.length ? '<ul class="list">' + pList(todos) + "</ul>" : '<div class="empty">이 분류의 할 일이 없습니다.</div>') + pAddRow(c) + "</div></div></div>";
     return h;
   }
   function pTodoAdd() {
@@ -3660,22 +3673,29 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
     if (!tdg.on) { if (Math.abs(e.clientX - tdg.x) + Math.abs(e.clientY - tdg.y) < 6) return; tdg.on = true; document.body.classList.add("tdragging"); if (tdg.src) tdg.src.classList.add("tdsrc");
       var g = document.createElement("div"); g.className = "tdghost"; g.textContent = (byId(tdg.col, tdg.id) || {}).title || ""; document.body.appendChild(g); tdg.ghost = g; }
     e.preventDefault(); tdg.ghost.style.transform = "translate(" + (e.clientX + 12) + "px," + (e.clientY + 8) + "px)"; tdg.cx = e.clientX; tdg.cy = e.clientY; tdScroll();
-    var t = tdTarget(e.clientX, e.clientY), r = t.row && t.row.dataset.tid !== tdg.col + "|" + tdg.id && t.row.dataset.tid.split("|")[0] === tdg.col ? t.row : null; tdMark(r);
+    tdHover(e.clientX, e.clientY);
   }, { passive: false });
+  function tdZone(row, y) { var b = row.getBoundingClientRect(), f = (y - b.top) / Math.max(1, b.height); return f < .28 ? "before" : f > .72 ? "after" : "in"; }
+  function tdHover(x, y) {
+    var t = tdTarget(x, y), r = t.row && t.row.dataset.tid !== tdg.col + "|" + tdg.id && t.row.dataset.tid.split("|")[0] === tdg.col ? t.row : null, z = r ? tdZone(r, y) : "";
+    tdMark(r); [].forEach.call(document.querySelectorAll("li.tdbefore, li.tdafter"), function (q) { q.classList.remove("tdbefore", "tdafter"); });
+    if (r && z !== "in") { r.classList.remove("tdrop"); r.classList.add(z === "before" ? "tdbefore" : "tdafter"); }
+  }
   function tdScroll() {
     if (!tdg || tdg.rafOn) return; tdg.rafOn = true;
     (function step() {
       if (!tdg || !tdg.on) return; var y = tdg.cy, H = window.innerHeight, v = y < 90 ? -Math.ceil((90 - y) / 6) : y > H - 90 ? Math.ceil((y - (H - 90)) / 6) : 0;
-      if (v) { window.scrollBy(0, v); var t = tdTarget(tdg.cx, tdg.cy), r = t.row && t.row.dataset.tid !== tdg.col + "|" + tdg.id && t.row.dataset.tid.split("|")[0] === tdg.col ? t.row : null; tdMark(r); }
+      if (v) { window.scrollBy(0, v); tdHover(tdg.cx, tdg.cy); }
       requestAnimationFrame(step);
     })();
   }
   function tdEnd(e, commit) {
-    if (!tdg) return; var g = tdg; tdg = null; document.body.classList.remove("tdragging"); if (g.src) g.src.classList.remove("tdsrc"); tdMark(null);
+    if (!tdg) return; var g = tdg; tdg = null; document.body.classList.remove("tdragging"); if (g.src) g.src.classList.remove("tdsrc"); tdMark(null); [].forEach.call(document.querySelectorAll("li.tdbefore, li.tdafter"), function (q) { q.classList.remove("tdbefore", "tdafter"); });
     if (g.ghost) g.ghost.remove(); if (!g.on || !commit) return;
     swallow = true; setTimeout(function () { swallow = false; }, 80);
     var t = tdTarget(e.clientX, e.clientY), doc = byId(g.col, g.id); if (!doc) return;
     var kids = D[g.col === "todos" ? "todos" : "personal"].filter(function (x) { return x.parent === g.id; });
+    if (t.row && tdZone(t.row, e.clientY) !== "in") { tdReorder(g, doc, kids, t.row, tdZone(t.row, e.clientY)); return; }
     if (t.row) {
       var q = t.row.dataset.tid.split("|"); if (q[0] !== g.col || q[1] === g.id) return;
       var tgt = byId(q[0], q[1]); if (!tgt) return; var par = tgt.parent && tgt.parent !== g.id && byId(q[0], tgt.parent) ? tgt.parent : tgt.id;
@@ -3684,6 +3704,22 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
       kids.forEach(function (k) { k.parent = par; patch(g.col, k.id, { parent: par }); });
       TG_OPEN[g.col + "|" + par] = true; tgSave(); toast("‘" + ((byId(g.col, par) || {}).title || "") + "’ 안으로 넣었습니다"); sr();
     } else if (t.main && doc.parent) { doc.parent = ""; patch(g.col, g.id, { parent: "" }); toast("묶음에서 꺼냈습니다"); sr(); }
+  }
+  function tdReorder(g, doc, kids, row, zone) {
+    var q = row.dataset.tid.split("|"); if (q[0] !== g.col || q[1] === g.id) return; var tgt = byId(q[0], q[1]); if (!tgt) return;
+    var box = row.closest(".card") || document, ids = [];
+    [].forEach.call(box.querySelectorAll("li[data-tid]"), function (li) { var p2 = li.dataset.tid.split("|"); if (p2[0] === g.col && p2[1] !== g.id && ids.indexOf(p2[1]) < 0) ids.push(p2[1]); });
+    var at = ids.indexOf(q[1]); if (at < 0) return; ids.splice(zone === "before" ? at : at + 1, 0, g.id);
+    var docs = ids.map(function (id) { return byId(g.col, id); }), allNum = docs.every(function (d) { return d && typeof d.ord === "number"; }), i = ids.indexOf(g.id);
+    var w = {};
+    if (allNum && docs.length > 2) { var pv = i > 0 ? docs[i - 1].ord : null, nx = i < docs.length - 1 ? docs[i + 1].ord : null, o = pv == null ? nx - 10 : nx == null ? pv + 10 : (pv + nx) / 2; if ((pv == null || o > pv) && (nx == null || o < nx)) w[g.id] = o; }
+    if (!(g.id in w)) docs.forEach(function (d, k) { if (d && d.ord !== (k + 1) * 10) w[d.id] = (k + 1) * 10; });
+    var newPar = tgt.parent && tgt.parent !== g.id && byId(g.col, tgt.parent) ? tgt.parent : "";
+    if (kids.length && newPar) newPar = "";
+    Object.keys(w).forEach(function (id) { var d = byId(g.col, id); if (!d) return; d.ord = w[id]; var ch = { ord: w[id] }; if (id === g.id && (doc.parent || "") !== newPar) { d.parent = newPar; ch.parent = newPar; } patch(g.col, id, ch); });
+    if (!(g.id in w) && (doc.parent || "") !== newPar) { doc.parent = newPar; patch(g.col, g.id, { parent: newPar }); }
+    if (newPar) { TG_OPEN[g.col + "|" + newPar] = true; tgSave(); }
+    toast("순서를 바꿨습니다"); sr();
   }
   document.addEventListener("pointerup", function (e) { tdEnd(e, true); });
   document.addEventListener("pointercancel", function (e) { tdEnd(e, false); });
