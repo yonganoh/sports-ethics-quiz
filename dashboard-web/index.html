@@ -1051,10 +1051,14 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
   }
   function tEnd(x) { return x.end && x.date && x.end > x.date ? x.end : x.date; }
   function dGap(a, b) { return Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 864e5); }
+  /* 묶음(토글) 제목 할 일: 안의 할 일 기간을 합쳐서 보이고, 안의 할 일이 지났을 때만 '지남' */
+  function todoKids(col, id) { return (col === "todos" ? D.todos : D.personal.filter(function (q) { return q.kind === "todo"; })).filter(function (q) { return q.parent === id && q.id !== id; }); }
   function pushTodo(r, x, d, k, tag, col) {
-    if (!x.date) return; var e = tEnd(x), o = { k: k, t: x.title, tag: tag, col: col, id: x.id, done: !!x.done, sp: "", par: x.parent || "" };
-    if (d >= x.date && d <= e) { if (e > x.date) { o.sp = d === x.date ? "s" : d === e ? "e" : "m"; o.tag = tag + " " + (dGap(x.date, d) + 1) + "/" + (dGap(x.date, e) + 1) + "일"; } r.push(o); }
-    else if (!x.done && e < d && d === TODAY()) { o.late = true; o.tag = dGap(e, d) + "일 지남"; r.push(o); }
+    if (!x.date) return; var s0 = x.date, e = tEnd(x), kids = todoKids(col, x.id), o = { k: k, t: x.title, tag: tag, col: col, id: x.id, done: !!x.done, sp: "", par: x.parent || "" };
+    kids.forEach(function (q) { if (!q.date) return; if (q.date < s0) s0 = q.date; var qe = tEnd(q); if (qe > e) e = qe; });
+    var late = kids.length ? kids.some(function (q) { return !q.done && q.date && tEnd(q) < d; }) : (!x.done && e < d);
+    if (d >= s0 && d <= e) { if (e > s0) { o.sp = d === s0 ? "s" : d === e ? "e" : "m"; o.tag = tag + " " + (dGap(s0, d) + 1) + "/" + (dGap(s0, e) + 1) + "일"; } if (late && d === TODAY()) { o.late = true; o.tag = "안의 할 일 지남"; } r.push(o); }
+    else if (late && !x.done && e < d && d === TODAY()) { o.late = true; o.tag = dGap(e, d) + "일 지남"; r.push(o); }
   }
   function itemRow(it) {
     var chk = it.k === "todo" || it.k === "ptodo" ? '<input type="checkbox" data-act="' + (it.k === "ptodo" ? "ptodo-toggle" : "todo-toggle") + '" data-id="' + it.id + '"' + (it.done ? " checked" : "") + (canW ? "" : " disabled") + ' aria-label="완료">' : "";
@@ -1248,7 +1252,7 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
   var TGLS = [["ext", "외주 모듈 표시", "게이지 그리드에 외주·프레임 모듈 포함"], ["hideDone", "완료 항목 숨기기", "끝난 모듈과 완료한 할 일을 감춤"], ["motion", "화면 애니메이션", "전환 · 카운트업 · 게이지 차오름"]];
   function alertsInfo() {
     var t = TODAY();
-    return { overdue: D.todos.filter(function (x) { return !x.done && x.date && tEnd(x) < t; }), late: D.issues.filter(function (i) { return i.status !== "닫힘" && i.due && i.due < t; }), stall: D.modules.filter(stalled) };
+    return { overdue: D.todos.filter(function (x) { return !x.done && x.date && tEnd(x) < t && !todoKids("todos", x.id).length; }), late: D.issues.filter(function (i) { return i.status !== "닫힘" && i.due && i.due < t; }), stall: D.modules.filter(stalled) };
   }
   function gcard(m) {
     var pct = modPct(m), ci = curStageIdx(m), ext = m.kind === "ext";
