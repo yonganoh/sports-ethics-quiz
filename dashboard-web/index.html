@@ -1952,7 +1952,7 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
   }
 
   /* ---------- 설계 자료실 ---------- */
-  var REF_CATS = ["용접", "PEM·POP NUT", "리벳", "평행핀", "기하공차", "표면거칠기", "판금", "방수·방진", "체결·토크", "소재·후처리", "파이프·형강", "전장·케이블", "IEC 61373", "KS 규격", "기타"];
+  var REF_CATS = ["용접", "PEM·POP NUT", "리벳", "평행핀", "기하공차", "표면거칠기", "측정·검사", "판금", "방수·방진", "체결·토크", "소재·후처리", "파이프·형강", "전장·케이블", "IEC 61373", "KS 규격", "기타"];
   function vRefs() {
     var cat = ui.filt.ref || "전체", q = (ui.q || "").trim().toLowerCase();
     var list = sorted("refs", function (a, b) { return (a.title || "") < (b.title || "") ? -1 : 1; }).filter(function (r) { return r.cat !== RULE_CAT && (cat === "전체" || r.cat === cat) && (!q || ((r.title || "") + (r.body || "")).toLowerCase().indexOf(q) >= 0); });
