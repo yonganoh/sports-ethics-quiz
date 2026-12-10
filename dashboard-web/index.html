@@ -242,6 +242,15 @@ td.pri { font-weight: 700; min-width: 180px; overflow-wrap: anywhere; }
 /* meetings */
 .rec { display: grid; gap: 8px; }
 .tgrp { list-style: none; border-bottom: 1px solid var(--line); }
+/* PC TODO 왼쪽 목록(좁은 칸): 꼬리표는 윗줄, 제목은 아랫줄 — 제목이 한 글자씩 꺾이지 않게 */
+@media (min-width: 641px) {
+  .todo-lay li.row:has(> .tag) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; row-gap: 2px; align-items: center; }
+  .todo-lay li.row:has(> .tag) > input[type=checkbox] { grid-column: 1; grid-row: 1 / span 2; }
+  .todo-lay li.row:has(> .tag) > .tag { grid-column: 2; grid-row: 1; justify-self: start; }
+  .todo-lay li.row:has(> .tag) > .t { grid-column: 2; grid-row: 2; }
+  .todo-lay li.row:has(> .tag) > .btn { grid-column: 3; grid-row: 1 / span 2; }
+  .todo-lay li.row:has(> .tag) > :not(input):not(.tag):not(.t):not(.btn):not(.tdh) { grid-column: 1 / -1; }
+}
 .tg-top { display: flex; align-items: center; gap: 2px; min-width: 0; } .tg-top > .tg-self { flex: 1; min-width: 0; } .tg-self > .row { border-bottom: 0; }
 .tg-x { flex: none; width: 26px; height: 30px; background: none; border: 0; cursor: pointer; padding: 0; border-radius: 6px; color: var(--muted); } .tg-x:hover { background: var(--surface-2); }
 .tg-c { display: inline-block; transition: transform .15s; font-size: 16px; } .tg-x[aria-expanded="true"] .tg-c { transform: rotate(90deg); }
