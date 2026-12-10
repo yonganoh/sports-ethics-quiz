@@ -1058,7 +1058,7 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
     kids.forEach(function (q) { if (!q.date) return; if (q.date < s0) s0 = q.date; var qe = tEnd(q); if (qe > e) e = qe; });
     var late = kids.length ? kids.some(function (q) { return !q.done && q.date && tEnd(q) < d; }) : (!x.done && e < d);
     if (d >= s0 && d <= e) { if (e > s0) { o.sp = d === s0 ? "s" : d === e ? "e" : "m"; o.tag = tag + " " + (dGap(s0, d) + 1) + "/" + (dGap(s0, e) + 1) + "일"; } if (late && d === TODAY()) { o.late = true; o.tag = "안의 할 일 지남"; } r.push(o); }
-    else if (late && !x.done && e < d && d === TODAY()) { o.late = true; o.tag = dGap(e, d) + "일 지남"; r.push(o); }
+    else if (e < d && d === TODAY() && (x.done ? x.doneAt === d : late)) { if (x.done) o.tag = "오늘 완료"; else { o.late = true; o.tag = dGap(e, d) + "일 지남"; } r.push(o); }
   }
   function itemRow(it) {
     var chk = it.k === "todo" || it.k === "ptodo" ? '<input type="checkbox" data-act="' + (it.k === "ptodo" ? "ptodo-toggle" : "todo-toggle") + '" data-id="' + it.id + '"' + (it.done ? " checked" : "") + (canW ? "" : " disabled") + ' aria-label="완료">' : "";
@@ -3646,8 +3646,8 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
   }
   function vPHome() {
     var t = TODAY(), lim = addDays(t, 14), todos = pAll("todo"), notes = pAll("note");
-    var today = todos.filter(function (x) { return !x.done && x.date && x.date <= t; }).sort(byDate);
-    var up = todos.filter(function (x) { return !x.done && x.date && x.date > t && x.date <= lim; }).concat(notes.filter(function (x) { return x.date && x.date >= t && x.date <= lim; })).sort(byDate);
+    var today = todos.filter(function (x) { return (!x.done || x.doneAt === t) && x.date && x.date <= t; }).sort(byDate);
+    var up = todos.filter(function (x) { return (!x.done || x.doneAt === t) && x.date && x.date > t && x.date <= lim; }).concat(notes.filter(function (x) { return x.date && x.date >= t && x.date <= lim; })).sort(byDate);
     var h = head("", "개인 홈", "나만 보이는 공간입니다.<br>대시보드를 공유해도 다른 사람에게는 보이지 않습니다.", '<button class="btn pri" data-act="pcat" data-v="todo">+ 할 일</button>');
     h += '<div class="g2"><div class="card"><h2>오늘 할 일 · 지난 것 <span class="cnt">' + today.length + '</span></h2>' + (today.length ? '<ul class="list">' + pList(today) + "</ul>" : '<div class="empty">오늘 할 일이 없습니다.</div>') + pAddRow("") + "</div>" +
       '<div class="card"><h2>앞으로 2주</h2>' + (up.length ? '<ul class="list">' + pList(up) + "</ul>" : '<div class="empty">앞으로 2주 안에 잡힌 일정이 없습니다.<br>메모에 날짜를 넣으면 여기와 달력에 표시됩니다.</div>') + "</div></div>";
@@ -3658,7 +3658,7 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
     return h;
   }
   function vPTodo() {
-    var t = TODAY(), all = pAll("todo"), open = all.filter(function (x) { return !x.done; }), done = all.filter(function (x) { return x.done; });
+    var t = TODAY(), all = pAll("todo"), open = all.filter(function (x) { return !x.done || x.doneAt === t; }), done = all.filter(function (x) { return x.done && x.doneAt !== t; });
     var today = open.filter(function (x) { return x.date && x.date <= t; }).sort(byDate), up = open.filter(function (x) { return x.date && x.date > t; }).sort(byDate), nod = open.filter(function (x) { return !x.date; });
     var sec = function (title, arr, empty) { return '<div class="card"><h2>' + title + ' <span class="cnt">' + arr.length + "</span></h2>" + (arr.length ? '<ul class="list">' + pList(arr) + "</ul>" : '<div class="empty">' + empty + "</div>") + "</div>"; };
     var h = head("", "개인 할 일", "나만 보이는 할 일입니다.<br>날짜를 넣으면 TODO · 달력에도 '개인'으로 함께 표시됩니다.", "");
@@ -3669,7 +3669,7 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
   }
   function vPNotes(c) {
     var list = pAll("note").filter(function (x) { return x.cat === c; }).sort(function (a, b) { return (b.updated || "") < (a.updated || "") ? -1 : 1; });
-    var sel = ui.pNote && byId("personal", ui.pNote), cur = sel && sel.cat === c ? sel : list[0], todos = pAll("todo").filter(function (x) { return x.cat === c && !x.done; }).sort(byDate);
+    var sel = ui.pNote && byId("personal", ui.pNote), cur = sel && sel.cat === c ? sel : list[0], todos = pAll("todo").filter(function (x) { return x.cat === c && (!x.done || x.doneAt === TODAY()); }).sort(byDate);
     var h = head("", pcatName(c), "나만 보이는 메모입니다.<br>" + PHINT[c], '<button class="btn pri" data-act="pnote-add" data-cat="' + c + '">+ 새 메모</button>');
     var side = '<div class="card" style="padding:10px">' + (list.length ? list.map(function (x) { return '<button class="ritem" data-act="pnote-open" data-id="' + x.id + '"' + (cur && cur.id === x.id ? ' aria-current="true"' : "") + "><b style='font-size:13px'>" + esc(x.title || "(제목 없음)") + '</b><div class="sm muted">' + (x.date ? "일정 " + fmt(x.date) + " · " : "") + "수정 " + fmtY(x.updated) + "</div></button>"; }).join("") : '<div class="empty">메모가 없습니다.<br>위의 "+ 새 메모"로 시작하세요.</div>') + "</div>";
     var view;
@@ -3802,7 +3802,7 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
       case "theme": { var nx = document.documentElement.getAttribute("data-theme") === "dark" ? "" : "dark"; try { localStorage.setItem("tw-theme", nx); } catch (x) {} if (nx) document.documentElement.setAttribute("data-theme", nx); else document.documentElement.removeAttribute("data-theme"); break; }
       case "add": { if (!canW) return; var data = SC[col].def(); if (PS.indexOf(col) >= 0 && !data.projectId) data.projectId = ui.pid; if (col === "modules") { data.order = D.modules.length + 1; } if (col === "milestones") data.order = D.milestones.length + 1; var nid = create(col, data); if (nid) { D[col].push(Object.assign({ id: nid }, data)); openItem(col, nid); } break; }
       case "del": { var key = col + "/" + id; if (ui.confirm !== key) { ui.confirm = key; sr(); return; } ui.confirm = ""; remove(col, id); D[col] = D[col].filter(function (x) { return x.id !== id; }); ui.detail = null; if (col === "refs") ui.refId = null; sr(); break; }
-      case "todo-toggle": if (!canW) return; { var t = byId("todos", id); if (t) { t.done = !t.done; patch("todos", id, { done: t.done }); sr(); } } break;
+      case "todo-toggle": if (!canW) return; { var t = byId("todos", id); if (t) { t.done = !t.done; t.doneAt = t.done ? TODAY() : ""; patch("todos", id, { done: t.done, doneAt: t.doneAt }); sr(); } } break;
       case "todo-add": { var inp = $("#newTodo"); if (!inp || !inp.value.trim()) { toast("할 일을 입력하세요"); return; } var data2 = { title: inp.value.trim(), date: d.date, done: false }, n2 = create("todos", data2); if (n2) D.todos.push(Object.assign({ id: n2 }, data2)); inp.value = ""; sr(); break; }
       case "todo-del": remove("todos", id); D.todos = D.todos.filter(function (x) { return x.id !== id; }); sr(); break;
       case "cal": { var y = +ui.cal.slice(0, 4), m = +ui.cal.slice(5, 7) - 1 + (+d.v); if (d.v === "0") { ui.cal = TODAY().slice(0, 7); } else { var nd = new Date(y, m, 1); ui.cal = nd.getFullYear() + "-" + pad(nd.getMonth() + 1); } sr(); break; }
@@ -3891,7 +3891,7 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
       case "edit-del": { var MM = ui.modal; if (!MM) return; remove(MM.col, MM.id); D[MM.col] = D[MM.col].filter(function (x) { return x.id !== MM.id; }); ui.modal = null; renderModal(); toast("삭제했습니다"); sr(); break; }
       case "pcat": ui.view = "personal"; ui.wsOpen = false; ui.detail = null; ui.day = null; ui.pcat = d.v; ui.pNote = null; ui.pEdit = false; LASTV.me = "personal"; try { location.hash = "personal"; } catch (x) {} sr(); window.scrollTo(0, 0); break;
       case "ptodo-add": pTodoAdd(); break;
-      case "ptodo-toggle": { var pt = byId("personal", id); if (pt) { pt.done = !pt.done; patch("personal", id, { done: pt.done }); sr(); } break; }
+      case "ptodo-toggle": { var pt = byId("personal", id); if (pt) { pt.done = !pt.done; pt.doneAt = pt.done ? TODAY() : ""; patch("personal", id, { done: pt.done, doneAt: pt.doneAt }); sr(); } break; }
       case "p-del": remove("personal", id); D.personal = D.personal.filter(function (x) { return x.id !== id; }); sr(); break;
       case "p-showdone": ui.pShowDone = !ui.pShowDone; sr(); break;
       case "pnote-add": { var pn = { kind: "note", cat: d.cat, title: "새 메모", body: "", date: "", updated: TODAY() }, pid2 = create("personal", pn); if (pid2) { if (!byId("personal", pid2)) D.personal.push(Object.assign({ id: pid2 }, pn)); ui.pNote = pid2; ui.pEdit = true; sr(); } break; }
