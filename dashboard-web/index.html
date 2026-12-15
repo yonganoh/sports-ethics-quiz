@@ -1095,9 +1095,9 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
   function tSpan(col, x) { var s0 = x.date, e = tEnd(x); todoKids(col, x.id).forEach(function (q) { if (!q.date) return; if (q.date < s0) s0 = q.date; var qe = tEnd(q); if (qe > e) e = qe; }); return [s0, e]; }
   function pushTodo(r, x, d, k, tag, col) {
     if (!x.date) return; var kids = todoKids(col, x.id), sp = tSpan(col, x), s0 = sp[0], e = sp[1], o = { k: k, t: x.title, tag: tag, col: col, id: x.id, done: !!x.done, sp: "", par: x.parent || "", own: x.own || "", wait: !!x.wait && !x.done };
-    var late = kids.length ? kids.some(function (q) { return !q.done && q.date && tEnd(q) < d; }) : (!x.done && e < d);
-    if (d >= s0 && d <= e) { if (e > s0) { o.sp = d === s0 ? "s" : d === e ? "e" : "m"; o.tag = (tag === "TODO" ? "" : tag + " ") + (d === TODAY() ? (d === e ? "오늘까지" : "~" + fmt(e).replace(/ \(.\)/, "")) : (dGap(s0, d) + 1) + "/" + (dGap(s0, e) + 1) + "일"); } if (late && d === TODAY()) { o.late = true; o.tag = "안의 할 일 지남"; } r.push(o); }
-    else if (e < d && d === TODAY() && (x.done ? x.doneAt === d : late)) { if (x.done) o.tag = "오늘 완료"; else { o.late = true; o.tag = dGap(e, d) + "일 지남"; } r.push(o); }
+    var kidLate = kids.some(function (q) { return !q.done && q.date && tEnd(q) < d; }), late = kidLate || (!x.done && e < d);
+    if (d >= s0 && d <= e) { if (e > s0) { o.sp = d === s0 ? "s" : d === e ? "e" : "m"; o.tag = (tag === "TODO" ? "" : tag + " ") + (d === TODAY() ? (d === e ? "오늘까지" : "~" + fmt(e).replace(/ \(.\)/, "")) : (dGap(s0, d) + 1) + "/" + (dGap(s0, e) + 1) + "일"); } if (kidLate && d === TODAY()) { o.late = true; o.tag = "안의 할 일 지남"; } r.push(o); }
+    else if (e < d && d === TODAY() && (x.done ? x.doneAt === d : late)) { if (x.done) o.tag = "오늘 완료"; else { o.late = true; o.tag = kidLate ? "안의 할 일 지남" : dGap(e, d) + "일 지남"; } r.push(o); }
   }
   /* 담당 · 대기: 제목과 따로 둔다. 빠른 입력 "제목 @이름 12/18 #대기" */
   function ownList(v) { return String(v || "").split(/[,\/·]/).map(function (q) { return q.trim(); }).filter(Boolean); }
