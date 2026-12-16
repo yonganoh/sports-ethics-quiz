@@ -3863,9 +3863,11 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
     e.preventDefault(); tdg.ghost.style.transform = "translate(" + (e.clientX + 12) + "px," + (e.clientY + 8) + "px)"; tdg.cx = e.clientX; tdg.cy = e.clientY; tdScroll();
     tdHover(e.clientX, e.clientY);
   }, { passive: false });
-  function tdZone(row, y) { var b = row.getBoundingClientRect(), f = (y - b.top) / Math.max(1, b.height); return f < .28 ? "before" : f > .72 ? "after" : "in"; }
+  /* 묶음(안에 할 일이 있는 것)을 끌 때는 순서만 바꾼다. 다른 묶음 안으로 합쳐지지 않는다 */
+  function tdHasKids(col, id) { return (D[col] || []).some(function (x) { return x.parent === id; }); }
+  function tdZone(row, y, grp) { var b = row.getBoundingClientRect(), f = (y - b.top) / Math.max(1, b.height); if (grp) return f < .5 ? "before" : "after"; return f < .28 ? "before" : f > .72 ? "after" : "in"; }
   function tdHover(x, y) {
-    var t = tdTarget(x, y), r = t.row && t.row.dataset.tid !== tdg.col + "|" + tdg.id && t.row.dataset.tid.split("|")[0] === tdg.col ? t.row : null, z = r ? tdZone(r, y) : "";
+    var t = tdTarget(x, y), r = t.row && t.row.dataset.tid !== tdg.col + "|" + tdg.id && t.row.dataset.tid.split("|")[0] === tdg.col ? t.row : null, z = r ? tdZone(r, y, tdHasKids(tdg.col, tdg.id)) : "";
     tdMark(r); [].forEach.call(document.querySelectorAll("li.tdbefore, li.tdafter"), function (q) { q.classList.remove("tdbefore", "tdafter"); });
     if (r && z !== "in") { r.classList.remove("tdrop"); r.classList.add(z === "before" ? "tdbefore" : "tdafter"); }
   }
@@ -3883,7 +3885,7 @@ html.tx-on body * { cursor: text !important; } html.tx-on #tw-txbar *, html.tx-o
     swallow = true; setTimeout(function () { swallow = false; }, 80);
     var t = tdTarget(e.clientX, e.clientY), doc = byId(g.col, g.id); if (!doc) return;
     var kids = D[g.col === "todos" ? "todos" : "personal"].filter(function (x) { return x.parent === g.id; });
-    if (t.row && tdZone(t.row, e.clientY) !== "in") { tdReorder(g, doc, kids, t.row, tdZone(t.row, e.clientY)); return; }
+    if (t.row && tdZone(t.row, e.clientY, kids.length) !== "in") { tdReorder(g, doc, kids, t.row, tdZone(t.row, e.clientY, kids.length)); return; }
     if (t.row) {
       var q = t.row.dataset.tid.split("|"); if (q[0] !== g.col || q[1] === g.id) return;
       var tgt = byId(q[0], q[1]); if (!tgt) return; var par = tgt.parent && tgt.parent !== g.id && byId(q[0], tgt.parent) ? tgt.parent : tgt.id;
