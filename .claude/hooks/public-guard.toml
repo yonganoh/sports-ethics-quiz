@@ -1,0 +1,33 @@
+# 공개 저장소 보호 규칙 (일반 규칙만. 프로젝트·업체·사람 이름은 여기에 쓰지 않는다)
+title = "public-repo guard"
+
+[[rules]]
+id = "drive-id-url"
+description = "Google Drive/Docs 주소 속 ID"
+regex = '''(?:folders/|/d/|[?&]id=)[A-Za-z0-9_-]{25,}'''
+keywords = ["folders/", "/d/", "id="]
+
+[[rules]]
+id = "drive-id-bare"
+description = "Drive 파일·폴더 ID로 보이는 33자 문자열"
+regex = '''\b1[A-Za-z0-9_-]{32}\b'''
+entropy = 3.5
+
+[[rules]]
+id = "artifact-url"
+description = "claude.ai 아티팩트 주소"
+regex = '''claude\.ai/(?:code/)?artifact/[A-Za-z0-9-]{8,}'''
+keywords = ["artifact"]
+
+[[rules]]
+id = "design-file"
+description = "설계·자료 파일은 공개 저장소에 올리지 않는다"
+path = '''(?i)\.(sldprt|sldasm|slddrw|step|stp|dwg|dxf|pptx|xlsx|xls|pdf)$'''
+
+[allowlist]
+description = "위치 안내를 두기로 한 파일만 허용 (폴더, 00_START ID, 대시보드 주소)"
+paths = [
+  '''^CLAUDE\.md$''',
+  '''^\.claude/commands/[^/]+\.md$''',
+  '''^\.claude/agents/[^/]+\.md$''',
+]
