@@ -40,12 +40,14 @@ def read_step(path):
 
 def read_dwg(path, tmp):
     import ezdxf
+    used = None
     if path.lower().endswith('.dwg'):
         import ezdwg
+        used = {e.dxf['anonymous_block_name']: e.dxf for e in ezdwg.read(path).modelspace().query('DIMENSION')}
         out = os.path.join(tmp, '%d.dxf' % abs(hash(path))); ezdwg.to_dxf(path, out); path = out
     doc = ezdxf.readfile(path); msp = doc.modelspace()
-    call, dia, lin, unread = collections.Counter(), set(), set(), 0
-    body = lambda e: re.sub(r'%%[cC]|[⌀Φφ]', 'Ø', e.plain_text() if e.dxftype() == 'MTEXT' else e.dxf.text)
+    call, dia, lin, unread = collections.Counter(), set(), set(), 0; scaled = 0
+    body = lambda e: re.sub(r'(?<=\d),(?=\d{1,2}(?!\d))', '.', re.sub(r'%%[cC]|[⌀Φφ]', 'Ø', e.plain_text() if e.dxftype() == 'MTEXT' else e.dxf.text))  # 소수점이 쉼표인 치수
     def dim_text(s):
         nonlocal unread
         m = re.search(NUM, s)
@@ -53,9 +55,13 @@ def read_dwg(path, tmp):
         (dia if 'Ø' in s else lin).add(round(float(m.group(1)), 2))
     # 치수는 도면에 실제로 보이는 글자(*D 블록)로 읽는다. 확대·축소 보기의 배율이 이미 반영된 값이다.
     for blk in doc.blocks:
-        if re.fullmatch(r'\*D\d+', blk.name):
+        if re.fullmatch(r'\*D\d+', blk.name) and (used is None or blk.name in used):   # 안 쓰는 예전 치수 블록 제외
             t = [body(e) for e in blk if e.dxftype() in ('TEXT', 'MTEXT')]
             dim_text(' '.join(t))
+            x = used and used[blk.name]; m = re.search(NUM, ' '.join(t))
+            if x and m and x['dimtype'] == 'LINEAR' and '<>' in (x['text'] or '<>') and x.get('defpoint3'):
+                an, p, q = math.radians(x['angle'] or 0), x['defpoint2'], x['defpoint3']
+                if abs(abs((q[0]-p[0])*math.cos(an) + (q[1]-p[1])*math.sin(an)) - float(m.group(1))) > 0.06: scaled += 1
     for e in msp:
         if e.dxftype() in ('TEXT', 'MTEXT'):
             s = body(e)
@@ -63,7 +69,7 @@ def read_dwg(path, tmp):
             for n, d in re.findall(r'(\d+)\s*[x×\-]\s*Ø\s*' + NUM, s): call[round(float(d), 2)] += int(n)
             for d in re.findall(r'Ø\s*' + NUM, s): dia.add(round(float(d), 2))
     dia = {d for d in dia if d >= 1}                    # 흔들림·동심 공차(Ø0.05 등)는 구멍이 아님
-    return call, dia, lin, unread
+    return call, dia, lin, unread, scaled
 
 def near(v, vals): return any(abs(v - x) <= TOL for x in vals)
 
@@ -83,14 +89,15 @@ def main():
     both = sorted(set(S) & set(D))
     with tempfile.TemporaryDirectory() as tmp:
         for c in both:
-            call, dia, lin, unread = collections.Counter(), set(), set(), 0
+            call, dia, lin, unread = collections.Counter(), set(), set(), 0; scaled = 0
             try:
                 ms = [read_step(p) for p in S[c]]
                 for p in D[c]:
-                    x = read_dwg(p, tmp); call += x[0]; dia |= x[1]; lin |= x[2]; unread += x[3]
+                    x = read_dwg(p, tmp); call += x[0]; dia |= x[1]; lin |= x[2]; unread += x[3]; scaled += x[4]
             except Exception as e:
                 add(c, '다름', f'파일을 읽지 못함: {type(e).__name__} {e}'); continue
             if not dia and not lin: add(c, '다름', '도면에서 치수를 하나도 읽지 못함'); continue
+            if scaled: add(c, '확인', f'확대·축소 보기 치수 {scaled}개: 보이는 글자와 실제 점 거리가 다름. CAD에서 열어 글자가 그대로인지 확인')
             if unread: add(c, '확인', f'읽지 못한 치수 {unread}개')
             if len(ms) > 1: add(c, '확인', f'같은 품번 STEP {len(ms)}개 (대칭품 등). 모두 비교함')
             for m in ms:
