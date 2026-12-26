@@ -9,7 +9,7 @@ argument-hint: [프로젝트] [모듈]
 2. 대시보드 https://claude.ai/artifact/SpewTfA39w8nvXMfmCx19F 의 `refs` 컬렉션 `r00-guide`를 ArtifactData로 읽는다.
 3. 설계 규칙 4장의 워크플로대로 진행한다. 새 프로젝트면 사용 가이드 1장 구조로 폴더를 묻지 않고 만든다 (위치를 모르면 그것만 묻는다).
    - **0단계:** 필요 정보를 한 번에 모아 선택형으로 묻는다(이미 아는 것은 묻지 않는다). 실행 방식(에이전트 6명 실행 / 절약)도 같이 묻는다. 답을 받으면 컨셉 3안을 그림으로 보여 주고 사용자가 한 안을 고른다.
-   - **1단계 (중간 승인 없음):** `system-design` → `mech-design-assist` → 메인(컨셉 그림·3D·도면 PDF) → `electrical-liaison`(프로젝트 전기협의표 `70_전기협의`에 모듈 행 추가) → `assembly-reviewer` → `design-reviewer`(설계 검토 보고서 + 설계 지침서) → `docs-presenter` + 메인(BOM · 조립설명서 초안).
+   - **1단계 (중간 승인 없음):** `system-design` → `mech-design-assist` → 메인(컨셉 그림·3D·도면 PDF·DWG) → `electrical-liaison`(프로젝트 전기협의표 `70_전기협의`에 모듈 행 추가) → `assembly-reviewer` → `design-reviewer`(설계 검토 보고서 + 설계 지침서) → `docs-presenter` + 메인(BOM · 조립설명서 초안).
    - **2단계:** 모든 도면과 자료를 한꺼번에 전달하고 승인을 한 번 받는다.
    - **3단계:** 사용자가 직접 설계해 변경된 STEP과 변경된 자료를 전달한다. 메인이 변경 목록을 정리한다.
    - **4단계:** 메인이 간섭 검사를 하고 `design-reviewer`가 짧게 확인한다. 바꿔야 하는 자료만 사용자에게 묻는다.
