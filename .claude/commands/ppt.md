@@ -1,9 +1,11 @@
 ---
-description: ppt master [주제·용도] — PPT Master로 PPT 만들기 (질문 → 예시 3가지 → 선택 → 제작 → 눈으로 확인)
-argument-hint: master [주제·용도]
+description: ppt master [주제·용도] — PPT 만들기 (질문 → 예시 3가지 → 선택 → 제작 → 확인) / ppt 연습 — 발표 질문 연습
+argument-hint: master [주제·용도] | 연습 [발표 이름]
 ---
 
 PPT 제작 명령이다. 인자: $ARGUMENTS
+
+인자의 첫 단어가 `연습`이면 `ppt-master` 스킬의 `references/rehearsal.md`만 따르고 아래 순서는 하지 않는다.
 
 1. `ppt-master` 스킬을 쓴다. 인자의 첫 단어가 `master`면 그 단어는 명령의 일부로 보고, 나머지를 주제·용도로 읽는다. 인자가 없으면 용도부터 묻는다.
 2. 스킬의 순서를 건너뛰지 않는다: Drive 규칙 원문 확인 → 질문을 한 번에 모아 묻기 → **예시 3가지를 그림으로** → 선택 확인 → PPT Master로 본 제작 → 모든 쪽을 눈으로 확인 → 업무 발표면 모의 질문 검사 0건 → 전달.
