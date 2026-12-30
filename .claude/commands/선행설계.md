@@ -7,7 +7,7 @@ argument-hint: [프로젝트] [모듈]
 
 설계 시작과 같은 질문을 한 번에 모아 묻고, 답을 받으면 에이전트를 **전부** 실행한다.
 
-1. Google Drive `00_규칙` 폴더(`1-ioOHxJwon2dXXT7gqgBFuQ8r0HI02Ea`)에서 Rev가 가장 큰 `#YYYYMMDD_공통_설계 규칙_RevN`(2026-12-20 기준 Rev9, ID `1m5QAfQEECaUXi_Ct2YabN4yWDyDxg9x4`)과 `#YYYYMMDD_공통_사용 가이드_RevN`(Rev7, ID `1JXUPQNAywQcOdv2NTr9FUPA062e79siL`)을 읽는다.
+1. Google Drive `00_규칙` 폴더(`1-ioOHxJwon2dXXT7gqgBFuQ8r0HI02Ea`)에서 Rev가 가장 큰 `#YYYYMMDD_공통_설계 규칙_RevN`(2026-12-30 기준 Rev10, ID `1fNWWbckxQ2OyWDAKT-0lbMaN3db-SCU-`)과 `#YYYYMMDD_공통_사용 가이드_RevN`(Rev7, ID `1JXUPQNAywQcOdv2NTr9FUPA062e79siL`)을 읽는다.
 2. 대시보드 https://claude.ai/artifact/SpewTfA39w8nvXMfmCx19F 의 `refs` 컬렉션 `r00-guide`(19번 · 20번)와 `r01-rules`를 ArtifactData로 읽는다.
 3. 필요 정보를 한 번에 모아 선택형으로 묻는다. 이미 아는 것은 묻지 않는다. **실행 방식은 묻지 않는다** (에이전트 전부 실행).
 4. 편성: 기본 7명 전원. 최소 `mech-design-assist`(기구설계 보조) + `design-reviewer`(설계 검토자)는 뺄 수 없다. 사용자가 "최소로" · "절약"이라고 하면 이 2명만 실행한다.
