@@ -72,7 +72,7 @@
 
 규칙·에이전트·양식은 모두 Drive `00_규칙` 폴더(`1-ioOHxJwon2dXXT7gqgBFuQ8r0HI02Ea`)에 있다. 항상 Rev가 가장 큰 파일을 읽는다.
 
-1. 설계 규칙 `#YYYYMMDD_공통_설계 규칙_RevN.md` (예전 `00_START`). 2026-12-30 기준 Rev10, ID `1fNWWbckxQ2OyWDAKT-0lbMaN3db-SCU-`.
+1. 설계 규칙 `#YYYYMMDD_공통_설계 규칙_RevN.md` (예전 `00_START`). 2026-12-30 기준 Rev11, ID `1bykNkcvvad5rDvW8SQNomm8c3MZ1C2Uw`.
 2. 사용 가이드 `#YYYYMMDD_공통_사용 가이드_RevN.md` (폴더 구조, 파일 이름, 명령어, 판정 기준). 2026-12-30 기준 Rev7, ID `1JXUPQNAywQcOdv2NTr9FUPA062e79siL`.
 3. 대시보드 https://claude.ai/artifact/SpewTfA39w8nvXMfmCx19F 의 `refs` 컬렉션 `r00-guide` (작업 지침). ArtifactData 도구로 읽는다.
 4. 프로젝트 데이터: 해당 프로젝트 `00_공통` (종검II는 모듈 목록 최신 Rev, 프로젝트 공통요구. 종검II `00_공통`은 아직 운영판 안 `15u06EtC0vnFFmyq2Yp0gJsORWnM7vSH_`).
