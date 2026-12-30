@@ -5,7 +5,7 @@ argument-hint: [모듈]
 
 설계 이어서 명령이다. 인자: $ARGUMENTS
 
-1. Google Drive `00_규칙` 폴더(`1-ioOHxJwon2dXXT7gqgBFuQ8r0HI02Ea`)에서 Rev가 가장 큰 `#YYYYMMDD_공통_설계 규칙_RevN`(2026-12-20 기준 Rev9, ID `1m5QAfQEECaUXi_Ct2YabN4yWDyDxg9x4`)과 `#YYYYMMDD_공통_사용 가이드_RevN`(Rev6, ID `1JXUPQNAywQcOdv2NTr9FUPA062e79siL`)을 읽는다.
+1. Google Drive `00_규칙` 폴더(`1-ioOHxJwon2dXXT7gqgBFuQ8r0HI02Ea`)에서 Rev가 가장 큰 `#YYYYMMDD_공통_설계 규칙_RevN`(2026-12-20 기준 Rev9, ID `1m5QAfQEECaUXi_Ct2YabN4yWDyDxg9x4`)과 `#YYYYMMDD_공통_사용 가이드_RevN`(Rev7, ID `1JXUPQNAywQcOdv2NTr9FUPA062e79siL`)을 읽는다.
 2. 대시보드 https://claude.ai/artifact/SpewTfA39w8nvXMfmCx19F 의 `refs` 컬렉션 `r00-guide`와 `modules` 컬렉션의 해당 모듈 문서를 ArtifactData로 읽는다.
 3. 해당 프로젝트 `00_공통`(종검II는 아직 운영판 `00_공통` `15u06EtC0vnFFmyq2Yp0gJsORWnM7vSH_`)과 모듈 폴더에서 제목에 `핸드오프`가 들어간 해당 모듈의 최신 파일(날짜·Rev가 가장 큰 것)을 읽는다.
    - 같은 `00_공통`에 `통합 지시·현황판`이 있으면 Rev가 가장 큰 것도 읽는다. 이 모듈에 `대기` 지시가 있으면 보고 맨 앞에 보여 주고, 사용자가 이 방에서 확인한 뒤에만 진행한다.
