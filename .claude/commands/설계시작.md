@@ -5,7 +5,7 @@ argument-hint: [프로젝트] [모듈]
 
 설계 시작 명령이다. 인자: $ARGUMENTS
 
-1. Google Drive `00_규칙` 폴더(`1-ioOHxJwon2dXXT7gqgBFuQ8r0HI02Ea`)에서 Rev가 가장 큰 `#YYYYMMDD_공통_설계 규칙_RevN`(2026-12-30 기준 Rev12, ID `12RTLwOowj12eNXfc1d16VCi_gXevKO03`)과 `#YYYYMMDD_공통_사용 가이드_RevN`(Rev7, ID `1JXUPQNAywQcOdv2NTr9FUPA062e79siL`)을 읽는다.
+1. Google Drive `00_규칙` 폴더(`1-ioOHxJwon2dXXT7gqgBFuQ8r0HI02Ea`)에서 Rev가 가장 큰 `#YYYYMMDD_공통_설계 규칙_RevN`(2027-01-01 기준 Rev13, ID `11yDv2gBNcZCuH-sVkID5EBsechhCuqhE`)과 `#YYYYMMDD_공통_사용 가이드_RevN`(Rev8, ID `1cg44eGFtemnf3DLAfBDEwjfJJ_au9rBx`)을 읽는다.
 2. 대시보드 https://claude.ai/artifact/SpewTfA39w8nvXMfmCx19F 의 `refs` 컬렉션 `r00-guide`를 ArtifactData로 읽는다.
 3. 설계 규칙 4장의 워크플로대로 진행한다. 새 프로젝트면 사용 가이드 1장 구조로 폴더를 묻지 않고 만든다 (위치를 모르면 그것만 묻는다).
    - **0단계:** 필요 정보를 한 번에 모아 선택형으로 묻는다(이미 아는 것은 묻지 않는다). 실행 방식(에이전트 7명 실행 / 절약)도 같이 묻는다. 답을 받으면 컨셉 3안을 그림으로 보여 주고 사용자가 한 안을 고른다.
