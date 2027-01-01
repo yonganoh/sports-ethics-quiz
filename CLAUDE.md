@@ -74,8 +74,8 @@
 
 규칙·에이전트·양식은 모두 Drive `00_규칙` 폴더(`1-ioOHxJwon2dXXT7gqgBFuQ8r0HI02Ea`)에 있다. 항상 Rev가 가장 큰 파일을 읽는다.
 
-1. 설계 규칙 `#YYYYMMDD_공통_설계 규칙_RevN.md` (예전 `00_START`). 2026-12-30 기준 Rev12, ID `12RTLwOowj12eNXfc1d16VCi_gXevKO03`.
-2. 사용 가이드 `#YYYYMMDD_공통_사용 가이드_RevN.md` (폴더 구조, 파일 이름, 명령어, 판정 기준). 2026-12-30 기준 Rev7, ID `1JXUPQNAywQcOdv2NTr9FUPA062e79siL`.
+1. 설계 규칙 `#YYYYMMDD_공통_설계 규칙_RevN.md` (예전 `00_START`). 2027-01-01 기준 Rev13, ID `11yDv2gBNcZCuH-sVkID5EBsechhCuqhE`.
+2. 사용 가이드 `#YYYYMMDD_공통_사용 가이드_RevN.md` (폴더 구조, 파일 이름, 명령어, 판정 기준). 2027-01-01 기준 Rev8, ID `1cg44eGFtemnf3DLAfBDEwjfJJ_au9rBx`.
 3. 대시보드 https://claude.ai/artifact/SpewTfA39w8nvXMfmCx19F 의 `refs` 컬렉션 `r00-guide` (작업 지침). ArtifactData 도구로 읽는다.
 4. 프로젝트 `01_설계 기준`: 모든 모듈이 따르는 기준 (모듈 목록 최신 Rev, 프로젝트 공통요구, 강도 판정 기준, 결로·방수 기준 등). **`00_공통`보다 먼저 읽는다** (사용자 지시 2026-12-31). 기준과 다른 내용이 `00_공통`이나 핸드오프에 있으면 기준을 따르고 다른 점을 사용자에게 알린다.
 5. 프로젝트 `00_공통`: 현황판·일정·핸드오프 같은 관리 문서 (종검II `00_공통`은 아직 운영판 안 `15u06EtC0vnFFmyq2Yp0gJsORWnM7vSH_`).
